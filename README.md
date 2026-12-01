@@ -2,7 +2,7 @@
 
 Gerçek havacılık yazılım mimarisi (**Amadeus Altéa / Sabre PSS**, **SITA / Altéa DCS**, **FIDS**, **BHS**, **OCC**) esas alınarak geliştirilmiş masaüstü (Java Swing) uygulamasıdır.
 
-<video src="./video.mp4" controls="controls" style="max-width: 730px;"> </video>
+videodüzeltme
 
 ## Gerçek Havacılık Modülleri
 1. **FIDS (Flight Information Display System):** Canlı yerel ve UTC (ZULU) saatli, renk kodlu, filtrelemeli havaalanı uçuş bilgi ekranı.
