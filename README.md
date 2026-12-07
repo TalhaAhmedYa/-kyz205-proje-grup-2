@@ -37,7 +37,7 @@ Gerçek havacılık yazılım mimarisi (**Amadeus Altéa / Sabre PSS**, **SITA /
 - **Admin (OCC) Şifresi:** `admin123`
 - **Örnek Miles&Smiles Kartları:** `TK100001` (Elite Plus), `TK100002` (Elite), `TK100003` (Classic Plus), `TK100004` (Classic)
 
-- Havaalanı Bilet Sistemi — Grup Görev Dağılımı
+- # Havaalanı Bilet Sistemi — Grup Görev Dağılımı
 - GitHub Sorumlusu (Ahmed Talha Yağar): Repo oluşturma, commit düzeni ve branch yönetimi.
 - Tasarım Sorumlusu (Ortak Görev): UML sınıf diyagramı, sınıf ve arayüz (UI) tasarımı.
 - Test ve Kalite Sorumlusu (Ege Hüseyinoğlu): Birim testleri (unit test), hata ayıklama (debugging) ve refaktör.
