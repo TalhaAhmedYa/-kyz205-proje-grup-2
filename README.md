@@ -2,7 +2,7 @@
 
 **KYZ205 · Grup 2** — Java 17 ve Swing ile geliştirdiğimiz masaüstü uygulamasında uçuş aramadan kapıda biniş kontrolüne kadar bir yolcunun işlemlerini takip edebilirsiniz. Uygulama eğitim amaçlıdır. Gerçek bilet düzenlemez ve ödeme almaz.
 
-[Sunumu görüntüle (PDF)](docs/AeroOps_Binis_Sunumu.pdf) · [PowerPoint sunumunu indir](https://github.com/TalhaAhmedYa/-kyz205-proje-grup-2/raw/refs/heads/main/docs/AeroOps_Binis_Sunumu.pptx) · [Uygulamayı indir (JAR)](https://github.com/TalhaAhmedYa/-kyz205-proje-grup-2/raw/refs/heads/main/AeroOps.jar)
+[Sunumu indir (PDF)](https://github.com/TalhaAhmedYa/-kyz205-proje-grup-2/raw/refs/heads/main/docs/AeroOps_Binis_Sunumu.pdf) · [PDF’yi GitHub’da görüntüle](docs/AeroOps_Binis_Sunumu.pdf) · [PowerPoint sunumunu indir](https://github.com/TalhaAhmedYa/-kyz205-proje-grup-2/raw/refs/heads/main/docs/AeroOps_Binis_Sunumu.pptx) · [Uygulamayı indir (JAR)](https://github.com/TalhaAhmedYa/-kyz205-proje-grup-2/raw/refs/heads/main/AeroOps.jar)
 
 ![AeroOps ana ekranında Ankara Esenboğa – Belgrad seferi](docs/ana-ekran.png)
 
