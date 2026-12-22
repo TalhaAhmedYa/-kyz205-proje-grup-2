@@ -1,11 +1,11 @@
 package com.aeroops.model;
 
 public enum LoyaltyTier {
-    NONE("Üye Değil", 0.0, 0.0, false, false),
-    CLASSIC("Classic", 0.03, 1.0, false, false),
-    CLASSIC_PLUS("Classic Plus", 0.06, 1.25, true, false),
-    ELITE("Elite", 0.10, 1.50, true, true),
-    ELITE_PLUS("Elite Plus", 0.15, 2.00, true, true);
+    NONE("Standart", 0.0, 1.0, false, false),
+    CLASSIC("Classic", 0.02, 1.0, false, false),
+    CLASSIC_PLUS("Classic Plus", 0.05, 1.15, true, false),
+    ELITE("Elite", 0.10, 1.35, true, true),
+    ELITE_PLUS("Elite Plus", 0.15, 1.50, true, true);
 
     private final String label;
     private final double discountRate;
@@ -27,9 +27,4 @@ public enum LoyaltyTier {
     public double getEarnMultiplier() { return earnMultiplier; }
     public boolean hasPriorityBoarding() { return priorityBoarding; }
     public boolean hasLoungeAccess() { return loungeAccess; }
-
-    @Override
-    public String toString() {
-        return label;
-    }
 }

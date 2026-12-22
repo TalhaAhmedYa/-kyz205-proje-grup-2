@@ -1,0 +1,7 @@
+.idea/
+out/
+build/
+*.class
+aeroops_data/
+.DS_Store
+Thumbs.db

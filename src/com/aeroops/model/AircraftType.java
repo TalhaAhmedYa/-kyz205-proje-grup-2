@@ -1,10 +1,10 @@
 package com.aeroops.model;
 
 public enum AircraftType {
-    B737_800("Boeing 737-800", 3, 15, 9),
-    A321_NEO("Airbus A321neo", 4, 18, 10),
-    B787_9("Boeing 787-9 Dreamliner", 6, 22, 12),
-    A350_900("Airbus A350-900", 6, 24, 13);
+    B737_800("Boeing 737-800", 3, 18, 12),
+    A321_NEO("Airbus A321neo", 4, 22, 14),
+    B787_9("Boeing 787-9 Dreamliner", 5, 24, 15),
+    A350_900("Airbus A350-900", 6, 26, 16);
 
     private final String modelName;
     private final int businessRows;
@@ -22,13 +22,5 @@ public enum AircraftType {
     public int getBusinessRows() { return businessRows; }
     public int getEconomyRows() { return economyRows; }
     public int getExitRowNumber() { return exitRowNumber; }
-
-    public int getBusinessCapacity() { return businessRows * 4; }
-    public int getEconomyCapacity() { return economyRows * 6; }
-    public int getTotalCapacity() { return getBusinessCapacity() + getEconomyCapacity(); }
-
-    @Override
-    public String toString() {
-        return modelName + " (" + getTotalCapacity() + " Koltuk)";
-    }
+    public int getTotalSeats() { return (businessRows * 4) + (economyRows * 6); }
 }

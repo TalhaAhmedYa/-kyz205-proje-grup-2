@@ -9,6 +9,7 @@ import javax.swing.table.DefaultTableModel;
 import java.awt.*;
 import java.nio.file.Path;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 
 public class AdminOccPanel extends JPanel {
@@ -17,6 +18,10 @@ public class AdminOccPanel extends JPanel {
 
     private final CardLayout cardLayout = new CardLayout();
     private final JPanel container = new JPanel(cardLayout);
+
+    private final CardLayout subLayout = new CardLayout();
+    private final JPanel subContainer = new JPanel(subLayout);
+    private final List<ModernComponents.ModernButton> subTabBtns = new ArrayList<>();
 
     private JComboBox<Flight> opsFlightCombo;
     private JComboBox<FlightStatus> opsStatusCombo;
@@ -28,7 +33,8 @@ public class AdminOccPanel extends JPanel {
     private JComboBox<String> manifestFilterCombo;
 
     private DefaultTableModel financeModel;
-    private JLabel kpiRevenueLbl, kpiAncillaryLbl, kpiLoadFactorLbl, kpiRefundLbl;
+    private ModernComponents.KpiCard kpiRevenueCard, kpiAncillaryCard, kpiLoadFactorCard, kpiRefundCard;
+    private RevenueChartPanel chartPanel;
     private JTextArea logArea;
 
     public AdminOccPanel(AirportService service, Runnable onDataChanged) {
@@ -38,6 +44,7 @@ public class AdminOccPanel extends JPanel {
         setLayout(new BorderLayout());
         setBackground(Theme.BG_DARK);
 
+        container.setBackground(Theme.BG_DARK);
         container.add(buildLoginCard(), "LOGIN");
         container.add(buildDashboardCard(), "DASHBOARD");
         add(container, BorderLayout.CENTER);
@@ -48,18 +55,32 @@ public class AdminOccPanel extends JPanel {
         JPanel wrap = new JPanel(new GridBagLayout());
         wrap.setBackground(Theme.BG_DARK);
 
-        JPanel box = new JPanel(new GridLayout(4, 1, 10, 10));
-        box.setBackground(Theme.BG_PANEL);
-        box.setBorder(new EmptyBorder(28, 36, 28, 36));
+        ModernComponents.RoundedPanel box = new ModernComponents.RoundedPanel(18, Theme.BG_PANEL, Theme.ACCENT_BLUE);
+        box.setLayout(new BoxLayout(box, BoxLayout.Y_AXIS));
+        box.setBorder(new EmptyBorder(32, 42, 32, 42));
+        box.setPreferredSize(new Dimension(450, 335));
 
-        box.add(Theme.createLabel("OCC — OPERASYON KONTROL MERKEZİ GİRİŞİ", Theme.ACCENT_GOLD, Theme.FONT_SUBTITLE));
-        box.add(Theme.createLabel("Yönetici Şifresi (Varsayılan: admin123):", Theme.TEXT_LIGHT, Theme.FONT_BODY));
+        JLabel icon = Theme.createLabel("Personel girişi", AeroUI.INK, JourneyPanel.face(24,true));
+        icon.setAlignmentX(Component.LEFT_ALIGNMENT);
+        box.add(new JLabel(new Stork(60)));box.add(Box.createVerticalStrut(12));box.add(icon);
+        box.add(Box.createVerticalStrut(6));
 
-        JPasswordField passField = new JPasswordField(20);
-        passField.setFont(Theme.FONT_MONO);
+        JLabel sub = Theme.createLabel("Operasyon paneli için parolanızı girin.", Theme.TEXT_MUTED, Theme.FONT_SMALL);
+        sub.setAlignmentX(Component.LEFT_ALIGNMENT);
+        box.add(sub);
+        box.add(Box.createVerticalStrut(20));
+
+        JPasswordField passField = new JPasswordField(22);
+        Theme.styleTextField(passField);
+        passField.setMaximumSize(new Dimension(Integer.MAX_VALUE, 40));
+        passField.setAlignmentX(Component.LEFT_ALIGNMENT);
         box.add(passField);
+        box.add(Box.createVerticalStrut(18));
 
-        JButton loginBtn = Theme.createButton("Giriş Yap", Theme.ACCENT_BLUE);
+        ModernComponents.ModernButton loginBtn = Theme.createButton("Giriş yap   →", AeroUI.RED, 10);
+        loginBtn.setAlignmentX(Component.LEFT_ALIGNMENT);
+        loginBtn.setMaximumSize(new Dimension(Integer.MAX_VALUE, 42));
+
         Runnable attempt = () -> {
             String pwd = new String(passField.getPassword());
             if (service.verifyAdminPassword(pwd)) {
@@ -67,7 +88,7 @@ public class AdminOccPanel extends JPanel {
                 refreshAllAdminViews();
                 cardLayout.show(container, "DASHBOARD");
             } else {
-                JOptionPane.showMessageDialog(this, "Hatalı şifre! (Varsayılan: admin123)", "Erişim Reddedildi", JOptionPane.ERROR_MESSAGE);
+                JOptionPane.showMessageDialog(this, "Hatalı şifre. Lütfen tekrar deneyin.", "Erişim Reddedildi", JOptionPane.ERROR_MESSAGE);
             }
         };
         loginBtn.addActionListener(e -> attempt.run());
@@ -79,55 +100,95 @@ public class AdminOccPanel extends JPanel {
     }
 
     private JPanel buildDashboardCard() {
-        JPanel main = new JPanel(new BorderLayout(8, 8));
+        JPanel main = new JPanel(new BorderLayout(0, 12));
         main.setBackground(Theme.BG_DARK);
-        main.setBorder(new EmptyBorder(10, 12, 10, 12));
+        main.setBorder(new EmptyBorder(16, 30, 16, 30));
 
-        JPanel header = new JPanel(new BorderLayout());
-        header.setBackground(Theme.BG_PANEL);
-        header.setBorder(new EmptyBorder(8, 14, 8, 14));
-        header.add(Theme.createLabel("OCC — HAVALİMANI OPERASYON, MANİFESTO & FİNANS YÖNETİMİ", Theme.ACCENT_GOLD, Theme.FONT_SUBTITLE), BorderLayout.WEST);
+        ModernComponents.RoundedPanel navBar = new ModernComponents.RoundedPanel(12, Theme.BG_PANEL);
+        navBar.setLayout(new BorderLayout());
+        navBar.setBorder(new EmptyBorder(8, 12, 8, 12));
 
-        JButton lockBtn = Theme.createButton("Oturumu Kilitle", Theme.ACCENT_RED);
+        JPanel pillTabs = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        pillTabs.setOpaque(false);
+
+        String[][] tabsDef = {
+                {"OPS", "Sefer yönetimi"},
+                {"MANIFEST", "Yolcu listesi"},
+                {"FINANCE", "Finans"},
+                {"LOGS", "İşlem geçmişi"},
+                {"TICKETS", "Bilet işlemleri"}
+        };
+        for (int i = 0; i < tabsDef.length; i++) {
+            final int idx = i;
+            final String key = tabsDef[i][0];
+            ModernComponents.ModernButton btn = Theme.createButton(tabsDef[i][1], i == 0 ? Theme.ACCENT_BLUE : Theme.BG_CARD, 8);
+            btn.addActionListener(e -> switchSubTab(idx, key));
+            subTabBtns.add(btn);
+            pillTabs.add(btn);
+        }
+        navBar.add(pillTabs, BorderLayout.WEST);
+
+        ModernComponents.ModernButton lockBtn = Theme.createButton("Oturumu kilitle", Theme.ACCENT_RED, 8);
         lockBtn.addActionListener(e -> cardLayout.show(container, "LOGIN"));
-        header.add(lockBtn, BorderLayout.EAST);
-        main.add(header, BorderLayout.NORTH);
+        navBar.add(lockBtn, BorderLayout.EAST);
+        main.add(navBar, BorderLayout.NORTH);
 
-        JTabbedPane subTabs = new JTabbedPane();
-        subTabs.setFont(Theme.FONT_SUBTITLE);
-        subTabs.addTab("Uçuş Operasyonları", buildFlightOpsTab());
-        subTabs.addTab("Yolcu Manifestosu & Excel", buildManifestTab());
-        subTabs.addTab("Finans & Doluluk (Revenue)", buildFinanceTab());
-        subTabs.addTab("Sistem Denetim Logları", buildLogsTab());
+        subContainer.setBackground(Theme.BG_DARK);
+        subContainer.add(buildFlightOpsTab(), "OPS");
+        subContainer.add(buildManifestTab(), "MANIFEST");
+        subContainer.add(buildFinanceTab(), "FINANCE");
+        subContainer.add(buildLogsTab(), "LOGS");
+        subContainer.add(new CheckInPanel(service, onDataChanged, true), "TICKETS");
 
-        main.add(subTabs, BorderLayout.CENTER);
+        main.add(subContainer, BorderLayout.CENTER);
         return main;
     }
 
+    private void switchSubTab(int activeIdx, String key) {
+        for (int i = 0; i < subTabBtns.size(); i++) {
+            subTabBtns.get(i).setBaseColor(i == activeIdx ? Theme.ACCENT_BLUE : Theme.BG_CARD);
+        }
+        subLayout.show(subContainer, key);
+        refreshAllAdminViews();
+    }
+
     private JPanel buildFlightOpsTab() {
-        JPanel root = new JPanel(new GridLayout(1, 2, 14, 0));
+        JPanel root = new JPanel(new GridLayout(1, 2, 16, 0));
         root.setBackground(Theme.BG_DARK);
-        root.setBorder(new EmptyBorder(12, 12, 12, 12));
 
-        JPanel updatePanel = new JPanel(new GridBagLayout());
-        updatePanel.setBackground(Theme.BG_PANEL);
-        updatePanel.setBorder(BorderFactory.createTitledBorder(
-                BorderFactory.createLineBorder(Theme.ACCENT_BLUE), "Aktif Uçuş Durumu / Rötar / Kapı Güncelle",
-                0, 0, Theme.FONT_SUBTITLE, Theme.ACCENT_GOLD));
+        // Sol: Aktif ucus guncelleme
+        ModernComponents.RoundedPanel updateCard = new ModernComponents.RoundedPanel(14, Theme.BG_PANEL);
+        updateCard.setLayout(new BorderLayout(0, 12));
+        updateCard.setBorder(new EmptyBorder(16, 18, 16, 18));
+        updateCard.add(Theme.createLabel("Seferi güncelle", AeroUI.INK, JourneyPanel.face(20,true)), BorderLayout.NORTH);
 
-        GridBagConstraints g = new GridBagConstraints();
-        g.insets = new Insets(8, 8, 8, 8);
-        g.fill = GridBagConstraints.HORIZONTAL;
-
+        JPanel updateForm = new JPanel(new BorderLayout(0,14));
+        updateForm.setOpaque(false);
+        JPanel info=new JPanel(new GridLayout(3,1,0,4));
+        info.setBorder(new EmptyBorder(12,18,12,18));info.setBackground(Theme.BG_CARD);
+        JLabel route=AeroUI.heading("Sefer seçin");
+        JLabel detail=JourneyPanel.label("",14,false,Theme.TEXT_SECONDARY);
+        JLabel seats=JourneyPanel.label("",14,true,Theme.ACCENT_BLUE);
+        info.add(route);info.add(detail);info.add(seats);
+        updateForm.add(info,BorderLayout.NORTH);
         opsFlightCombo = new JComboBox<>();
         opsStatusCombo = new JComboBox<>(FlightStatus.values());
         opsDelaySpinner = new JSpinner(new SpinnerNumberModel(0, 0, 720, 5));
         opsGateField = new JTextField(10);
         opsCounterField = new JTextField(10);
 
+        Theme.styleComboBox(opsFlightCombo);
+        Theme.styleComboBox(opsStatusCombo);
+        Theme.styleSpinner(opsDelaySpinner);
+        Theme.styleTextField(opsGateField);
+        Theme.styleTextField(opsCounterField);
+
         opsFlightCombo.addActionListener(e -> {
             Flight f = (Flight) opsFlightCombo.getSelectedItem();
             if (f != null) {
+                route.setText(f.getOrigin()+"   →   "+f.getDestination());
+                detail.setText(f.getAirline()+"   ·   "+JourneyPanel.pretty(f.getDepartureDate())+"   ·   "+f.getEstimatedTime());
+                seats.setText(f.getAircraftType().getModelName()+"   ·   "+f.getBookedCount()+" / "+f.getTotalCapacity()+" koltuk dolu");
                 opsStatusCombo.setSelectedItem(f.getStatus());
                 opsDelaySpinner.setValue(f.getDelayMinutes());
                 opsGateField.setText(f.getGate());
@@ -135,13 +196,20 @@ public class AdminOccPanel extends JPanel {
             }
         });
 
-        addFormRow(updatePanel, g, 0, "Uçuş Seç:", opsFlightCombo);
-        addFormRow(updatePanel, g, 1, "Yeni Durum:", opsStatusCombo);
-        addFormRow(updatePanel, g, 2, "Rötar (Dakika):", opsDelaySpinner);
-        addFormRow(updatePanel, g, 3, "Kapı (Gate):", opsGateField);
-        addFormRow(updatePanel, g, 4, "Check-in Kontuarı:", opsCounterField);
+        JPanel edit=AeroUI.form();
+        AeroUI.field(edit,"Uçuş durumu",opsStatusCombo);
+        AeroUI.field(edit,"Gecikme (dakika)",opsDelaySpinner);
+        AeroUI.field(edit,"Biniş kapısı",opsGateField);
+        AeroUI.field(edit,"Check-in kontuarı",opsCounterField);
+        JPanel formWrap=new JPanel(new BorderLayout(0,12));
+        opsFlightCombo.setPreferredSize(new Dimension(278,40));
+        formWrap.add(opsFlightCombo,BorderLayout.NORTH);
+        formWrap.add(edit,BorderLayout.CENTER);
+        updateForm.add(formWrap);
+        JPanel topAlign=new JPanel(new BorderLayout());topAlign.add(updateForm,BorderLayout.NORTH);
+        updateCard.add(AeroUI.scroll(topAlign),BorderLayout.CENTER);
 
-        JButton saveOpsBtn = Theme.createButton("Operasyon Değişikliğini Uygula (FIDS'e Yansıt)", Theme.ACCENT_BLUE);
+        ModernComponents.ModernButton saveOpsBtn = Theme.createButton("Değişiklikleri kaydet", Theme.ACCENT_BLUE);
         saveOpsBtn.addActionListener(e -> {
             Flight f = (Flight) opsFlightCombo.getSelectedItem();
             if (f == null) return;
@@ -155,14 +223,35 @@ public class AdminOccPanel extends JPanel {
             onDataChanged.run();
             JOptionPane.showMessageDialog(this, f.getFlightNumber() + " güncellendi ve FIDS ekranına yansıtıldı.");
         });
-        g.gridx = 0; g.gridy = 5; g.gridwidth = 2;
-        updatePanel.add(saveOpsBtn, g);
+        ModernComponents.ModernButton rerouteBtn = Theme.createButton("Yolcuyu başka sefere aktar", Theme.BG_CARD);
+        rerouteBtn.addActionListener(e -> {
+            String pnr = JOptionPane.showInputDialog(this, "Aktarılacak PNR Kodu:");
+            if (pnr == null || pnr.isBlank()) return;
+            String newFlt = JOptionPane.showInputDialog(this, "Yeni Uçuş Kodu (Örn: TK1985):");
+            if (newFlt == null || newFlt.isBlank()) return;
+            int vol = JOptionPane.showConfirmDialog(this, "Gönüllü (VDB) mi? (Hayır = Zorunlu IDB)", "Overbooking", JOptionPane.YES_NO_OPTION);
+            try {
+                String res = service.involuntaryReroute(pnr.trim(), newFlt.trim(), vol == JOptionPane.YES_OPTION);
+                onDataChanged.run();
+                JOptionPane.showMessageDialog(this, "Reroute tamamlandı: " + res);
+            } catch (Exception ex) {
+                JOptionPane.showMessageDialog(this, ex.getMessage(), "Reroute Hatası", JOptionPane.ERROR_MESSAGE);
+            }
+        });
+        JPanel opsSouth = new JPanel(new GridLayout(2, 1, 0, 6));
+        opsSouth.setOpaque(false);
+        opsSouth.add(saveOpsBtn);
+        opsSouth.add(rerouteBtn);
+        updateCard.add(opsSouth, BorderLayout.SOUTH);
 
-        JPanel addPanel = new JPanel(new GridBagLayout());
-        addPanel.setBackground(Theme.BG_PANEL);
-        addPanel.setBorder(BorderFactory.createTitledBorder(
-                BorderFactory.createLineBorder(Theme.ACCENT_GREEN), "Yeni Sefer Planla (Schedule New Flight)",
-                0, 0, Theme.FONT_SUBTITLE, Theme.ACCENT_GREEN));
+        // Sag: Yeni sefer planlama
+        ModernComponents.RoundedPanel addCard = new ModernComponents.RoundedPanel(14, Theme.BG_PANEL);
+        addCard.setLayout(new BorderLayout(0, 12));
+        addCard.setBorder(new EmptyBorder(16, 18, 16, 18));
+        addCard.add(Theme.createLabel("Yeni sefer planla", AeroUI.INK, JourneyPanel.face(20,true)), BorderLayout.NORTH);
+
+        JPanel addForm = AeroUI.form();
+        addForm.setOpaque(false);
 
         JTextField fNo = new JTextField("TK2150");
         JTextField airline = new JTextField("Turkish Airlines");
@@ -177,24 +266,27 @@ public class AdminOccPanel extends JPanel {
         JTextField price = new JTextField("1650");
         JTextField miles = new JTextField("320");
 
-        GridBagConstraints g2 = new GridBagConstraints();
-        g2.insets = new Insets(4, 8, 4, 8);
-        g2.fill = GridBagConstraints.HORIZONTAL;
-        int r = 0;
-        addFormRow(addPanel, g2, r++, "Uçuş Kodu:", fNo);
-        addFormRow(addPanel, g2, r++, "Havayolu:", airline);
-        addFormRow(addPanel, g2, r++, "Kalkış:", orig);
-        addFormRow(addPanel, g2, r++, "Varış:", dest);
-        addFormRow(addPanel, g2, r++, "Tarih (YYYY-AA-GG):", date);
-        addFormRow(addPanel, g2, r++, "Saat (SS:DD):", time);
-        addFormRow(addPanel, g2, r++, "Kapı (Gate):", gate);
-        addFormRow(addPanel, g2, r++, "Terminal:", term);
-        addFormRow(addPanel, g2, r++, "Kontuar:", counter);
-        addFormRow(addPanel, g2, r++, "Uçak Tipi:", acCombo);
-        addFormRow(addPanel, g2, r++, "Taban Fiyat (TL):", price);
-        addFormRow(addPanel, g2, r++, "Mesafe (Mil):", miles);
+        for (JTextField tf : new JTextField[]{fNo, airline, orig, dest, date, time, gate, counter, price, miles}) {
+            Theme.styleTextField(tf);
+        }
+        Theme.styleComboBox(term);
+        Theme.styleComboBox(acCombo);
 
-        JButton addBtn = Theme.createButton("+ Yeni Uçuşu Sisteme Ekle", Theme.ACCENT_GREEN);
+        AeroUI.field(addForm,"Sefer kodu",fNo);
+        AeroUI.field(addForm,"Havayolu",airline);
+        AeroUI.field(addForm,"Kalkış",orig);
+        AeroUI.field(addForm,"Varış",dest);
+        AeroUI.field(addForm,"Tarih (YYYY-AA-GG)",date);
+        AeroUI.field(addForm,"Saat (SS:DD)",time);
+        AeroUI.field(addForm,"Kapı",gate);
+        AeroUI.field(addForm,"Terminal",term);
+        AeroUI.field(addForm,"Kontuar",counter);
+        AeroUI.field(addForm,"Uçak modeli",acCombo);
+        AeroUI.field(addForm,"Taban fiyat (TL)",price);
+        AeroUI.field(addForm,"Mesafe (mil)",miles);
+        addCard.add(AeroUI.scroll(addForm), BorderLayout.CENTER);
+
+        ModernComponents.ModernButton addBtn = Theme.createButton("Yeni sefer ekle   +", AeroUI.RED);
         addBtn.addActionListener(e -> {
             try {
                 Flight nf = new Flight(
@@ -213,27 +305,27 @@ public class AdminOccPanel extends JPanel {
                 JOptionPane.showMessageDialog(this, "Hata: " + ex.getMessage(), "Uçuş Eklenemedi", JOptionPane.ERROR_MESSAGE);
             }
         });
-        g2.gridx = 0; g2.gridy = r; g2.gridwidth = 2;
-        addPanel.add(addBtn, g2);
+        addCard.add(addBtn, BorderLayout.SOUTH);
 
-        root.add(updatePanel);
-        root.add(new JScrollPane(addPanel));
+        root.add(updateCard);
+        root.add(addCard);
         return root;
     }
 
     private JPanel buildManifestTab() {
-        JPanel p = new JPanel(new BorderLayout(8, 8));
-        p.setBackground(Theme.BG_DARK);
-        p.setBorder(new EmptyBorder(10, 10, 10, 10));
+        ModernComponents.RoundedPanel card = new ModernComponents.RoundedPanel(14, Theme.BG_PANEL);
+        card.setLayout(new BorderLayout(0, 10));
+        card.setBorder(new EmptyBorder(12, 14, 12, 14));
 
-        JPanel top = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 4));
-        top.setBackground(Theme.BG_PANEL);
-        top.add(Theme.createLabel("Uçuş Filtresi:", Theme.TEXT_LIGHT, Theme.FONT_BODY));
+        JPanel top = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
+        top.setOpaque(false);
+        top.add(Theme.createLabel("Sefer", Theme.TEXT_SECONDARY, Theme.FONT_SECTION));
         manifestFilterCombo = new JComboBox<>();
+        Theme.styleComboBox(manifestFilterCombo);
         manifestFilterCombo.addActionListener(e -> refreshManifestTable());
         top.add(manifestFilterCombo);
 
-        JButton exportBtn = Theme.createButton("Excel (CSV) Olarak Dışa Aktar", Theme.ACCENT_GREEN);
+        ModernComponents.ModernButton exportBtn = Theme.createButton("Listeyi indir (CSV)", Theme.ACCENT_BLUE);
         exportBtn.addActionListener(e -> {
             try {
                 String flt = (String) manifestFilterCombo.getSelectedItem();
@@ -244,99 +336,96 @@ public class AdminOccPanel extends JPanel {
             }
         });
         top.add(exportBtn);
-        p.add(top, BorderLayout.NORTH);
+        card.add(top, BorderLayout.NORTH);
 
-        String[] cols = {"PNR", "E-BİLET", "SEFER", "YOLCU", "TC/PASAPORT", "PAKET", "KOLTUK", "BAGAJ", "TAG", "SSR", "TUTAR", "DURUM"};
+        String[] cols = {"PNR", "E-bilet", "Sefer", "Yolcu", "Belge no", "Tarife", "Koltuk", "Bagaj", "Etiket", "SSR", "Tutar", "Durum"};
         manifestModel = new DefaultTableModel(cols, 0) {
             @Override
             public boolean isCellEditable(int row, int column) { return false; }
         };
         JTable tbl = new JTable(manifestModel);
-        tbl.setRowHeight(26);
-        tbl.setFont(Theme.FONT_MONO);
-        tbl.setBackground(new Color(12, 19, 34));
-        tbl.setForeground(Theme.TEXT_LIGHT);
-        p.add(new JScrollPane(tbl), BorderLayout.CENTER);
-        return p;
+        Theme.styleTable(tbl);
+        AeroUI.columns(tbl,90,147,88,154,130,114,84,78,120,72,120,148);tbl.getColumnModel().getColumn(11).setCellRenderer(new ModernComponents.StatusBadgeRenderer());
+        card.add(Theme.createDarkScrollPane(tbl), BorderLayout.CENTER);
+        return card;
     }
 
     private JPanel buildFinanceTab() {
-        JPanel p = new JPanel(new BorderLayout(10, 10));
+        JPanel p = new JPanel(new BorderLayout(0, 12));
         p.setBackground(Theme.BG_DARK);
-        p.setBorder(new EmptyBorder(10, 10, 10, 10));
 
-        JPanel kpiGrid = new JPanel(new GridLayout(1, 4, 10, 0));
+        JPanel kpiGrid = new JPanel(new GridLayout(1, 4, 12, 0));
         kpiGrid.setOpaque(false);
-        kpiRevenueLbl = createKpiCard(kpiGrid, "NET TOPLAM CİRO", Theme.ACCENT_GREEN);
-        kpiAncillaryLbl = createKpiCard(kpiGrid, "EK HİZMET GELİRİ (BAGAJ/KOLTUK)", Theme.ACCENT_BLUE);
-        kpiLoadFactorLbl = createKpiCard(kpiGrid, "ORTALAMA DOLULUK (LOAD FACTOR)", Theme.ACCENT_GOLD);
-        kpiRefundLbl = createKpiCard(kpiGrid, "TOPLAM İADE (REFUND)", Theme.ACCENT_RED);
+        kpiRevenueCard = new ModernComponents.KpiCard("Net Toplam Ciro", "0 TL", "İadeler Düşülmüş", Theme.ACCENT_GREEN);
+        kpiAncillaryCard = new ModernComponents.KpiCard("Ek Hizmet Geliri", "0 TL", "Bagaj, Koltuk, SSR", Theme.ACCENT_BLUE);
+        kpiLoadFactorCard = new ModernComponents.KpiCard("Ortalama Doluluk", "%0", "Tüm seferler", Theme.ACCENT_GOLD);
+        kpiRefundCard = new ModernComponents.KpiCard("Toplam İade", "0 TL", "İptal Edilen Biletler", Theme.ACCENT_RED);
+        kpiGrid.add(kpiRevenueCard);
+        kpiGrid.add(kpiAncillaryCard);
+        kpiGrid.add(kpiLoadFactorCard);
+        kpiGrid.add(kpiRefundCard);
         p.add(kpiGrid, BorderLayout.NORTH);
 
-        String[] cols = {"SEFER", "ROTA", "UÇAK", "DOLULUK", "AKTİF BİLET", "NET GELİR (TL)", "EK HİZMET (TL)", "İADE (TL)"};
+        JPanel midSplit = new JPanel(new BorderLayout(0, 12));
+        midSplit.setOpaque(false);
+
+        chartPanel = new RevenueChartPanel();
+        midSplit.add(chartPanel, BorderLayout.NORTH);
+
+        ModernComponents.RoundedPanel tableCard = new ModernComponents.RoundedPanel(14, Theme.BG_PANEL);
+        tableCard.setLayout(new BorderLayout());
+        tableCard.setBorder(new EmptyBorder(10, 10, 10, 10));
+
+        String[] cols = {"Sefer", "Rota", "Uçak", "Doluluk", "Aktif bilet", "Net gelir (TL)", "Ek hizmet (TL)", "İade (TL)"};
         financeModel = new DefaultTableModel(cols, 0) {
             @Override
             public boolean isCellEditable(int row, int column) { return false; }
         };
         JTable tbl = new JTable(financeModel);
-        tbl.setRowHeight(28);
-        tbl.setFont(Theme.FONT_MONO);
-        tbl.setBackground(new Color(12, 19, 34));
-        tbl.setForeground(Theme.TEXT_LIGHT);
-        p.add(new JScrollPane(tbl), BorderLayout.CENTER);
-        return p;
-    }
+        Theme.styleTable(tbl);
+        AeroUI.columns(tbl,94,265,172,130,110,130,130,105);tbl.getColumnModel().getColumn(3).setCellRenderer(new ModernComponents.LoadFactorBarRenderer());
+        tableCard.add(Theme.createDarkScrollPane(tbl), BorderLayout.CENTER);
+        midSplit.add(tableCard, BorderLayout.CENTER);
 
-    private JLabel createKpiCard(JPanel parent, String title, Color accent) {
-        JPanel card = new JPanel(new BorderLayout(4, 6));
-        card.setBackground(Theme.BG_PANEL);
-        card.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createMatteBorder(3, 0, 0, 0, accent),
-                new EmptyBorder(12, 14, 12, 14)
-        ));
-        card.add(Theme.createLabel(title, Theme.TEXT_MUTED, new Font("Segoe UI", Font.BOLD, 11)), BorderLayout.NORTH);
-        JLabel val = Theme.createLabel("0", accent, new Font("Consolas", Font.BOLD, 20));
-        card.add(val, BorderLayout.CENTER);
-        parent.add(card);
-        return val;
+        p.add(midSplit, BorderLayout.CENTER);
+        return p;
     }
 
     private JPanel buildLogsTab() {
-        JPanel p = new JPanel(new BorderLayout(8, 8));
-        p.setBackground(Theme.BG_DARK);
-        p.setBorder(new EmptyBorder(10, 10, 10, 10));
+        ModernComponents.RoundedPanel card = new ModernComponents.RoundedPanel(14, Theme.BG_PANEL);
+        card.setLayout(new BorderLayout(0, 10));
+        card.setBorder(new EmptyBorder(12, 14, 12, 14));
+
+        JPanel top = new JPanel(new BorderLayout());
+        top.setOpaque(false);
+        top.add(Theme.createLabel("İşlem kayıtları", Theme.ACCENT_GREEN, Theme.FONT_SECTION), BorderLayout.WEST);
+        ModernComponents.ModernButton refreshLogsBtn = Theme.createButton("Yenile", Theme.ACCENT_BLUE);
+        refreshLogsBtn.addActionListener(e -> refreshLogs());
+        top.add(refreshLogsBtn, BorderLayout.EAST);
+        card.add(top, BorderLayout.NORTH);
 
         logArea = new JTextArea();
         logArea.setEditable(false);
-        logArea.setFont(Theme.FONT_MONO);
-        logArea.setBackground(new Color(10, 15, 28));
-        logArea.setForeground(new Color(134, 239, 172));
-        p.add(new JScrollPane(logArea), BorderLayout.CENTER);
-
-        JButton refreshLogs = Theme.createButton("Logları Yenile", Theme.ACCENT_BLUE);
-        refreshLogs.addActionListener(e -> refreshLogs());
-        p.add(refreshLogs, BorderLayout.SOUTH);
-        return p;
-    }
-
-    private void addFormRow(JPanel panel, GridBagConstraints g, int row, String lbl, Component c) {
-        g.gridx = 0; g.gridy = row; g.gridwidth = 1; g.weightx = 0.35;
-        panel.add(Theme.createLabel(lbl, Theme.TEXT_LIGHT, Theme.FONT_BODY), g);
-        g.gridx = 1; g.weightx = 0.65;
-        panel.add(c, g);
+        logArea.setFont(JourneyPanel.face(14,false)); logArea.setLineWrap(true);logArea.setWrapStyleWord(true);
+        logArea.setBackground(Theme.BG_INPUT);
+        logArea.setForeground(AeroUI.INK);
+        logArea.setBorder(new EmptyBorder(10, 12, 10, 12));
+        card.add(Theme.createDarkScrollPane(logArea), BorderLayout.CENTER);
+        return card;
     }
 
     public void refreshAllAdminViews() {
         if (opsFlightCombo == null) return;
         Flight prev = (Flight) opsFlightCombo.getSelectedItem();
         opsFlightCombo.removeAllItems();
-        manifestFilterCombo.removeAllItems();
+        Object filter=manifestFilterCombo.getSelectedItem();manifestFilterCombo.removeAllItems();
         manifestFilterCombo.addItem("TÜMÜ");
 
         for (Flight f : service.getAllFlights()) {
             opsFlightCombo.addItem(f);
             manifestFilterCombo.addItem(f.getFlightNumber());
         }
+        if(filter!=null)manifestFilterCombo.setSelectedItem(filter);
         if (prev != null) {
             for (int i = 0; i < opsFlightCombo.getItemCount(); i++) {
                 if (opsFlightCombo.getItemAt(i).getFlightNumber().equals(prev.getFlightNumber())) {
@@ -372,6 +461,7 @@ public class AdminOccPanel extends JPanel {
         financeModel.setRowCount(0);
         double grandNet = 0, grandAnc = 0, grandRef = 0, lfSum = 0;
         List<Flight> allFlights = service.getAllFlights();
+        List<RevenueChartPanel.BarItem> chartItems = new ArrayList<>();
 
         for (Flight f : allFlights) {
             lfSum += f.getLoadFactorPercent();
@@ -392,23 +482,26 @@ public class AdminOccPanel extends JPanel {
             grandAnc += anc;
             grandRef += ref;
 
+            chartItems.add(new RevenueChartPanel.BarItem(f.getFlightNumber(), net, f.getLoadFactorPercent()));
+
             financeModel.addRow(new Object[]{
                     f.getFlightNumber(),
                     f.getOrigin() + " -> " + f.getDestination(),
                     f.getAircraftType().getModelName(),
-                    String.format("%%%.1f (%d/%d)", f.getLoadFactorPercent(), f.getBookedCount(), f.getTotalCapacity()),
+                    String.format("%d/%d %%%.1f", f.getBookedCount(), f.getTotalCapacity(), f.getLoadFactorPercent()),
                     activeCount,
-                    String.format("%.2f", net),
-                    String.format("%.2f", anc),
-                    String.format("%.2f", ref)
+                    String.format("%,.2f", net),
+                    String.format("%,.2f", anc),
+                    String.format("%,.2f", ref)
             });
         }
 
         double avgLf = allFlights.isEmpty() ? 0 : lfSum / allFlights.size();
-        kpiRevenueLbl.setText(String.format("%,.2f TL", grandNet));
-        kpiAncillaryLbl.setText(String.format("%,.2f TL", grandAnc));
-        kpiLoadFactorLbl.setText(String.format("%%%.1f", avgLf));
-        kpiRefundLbl.setText(String.format("%,.2f TL", grandRef));
+        kpiRevenueCard.setValue(String.format("%,.0f TL", grandNet), "İadeler Düşülmüş Net Ciro");
+        kpiAncillaryCard.setValue(String.format("%,.0f TL", grandAnc), "Ek Bagaj, Koltuk & SSR");
+        kpiLoadFactorCard.setValue(String.format("%%%.1f", avgLf), "Filo Ortalama Doluluk");
+        kpiRefundCard.setValue(String.format("%,.0f TL", grandRef), "Toplam İade Tutarı");
+        chartPanel.setItems(chartItems);
     }
 
     private void refreshLogs() {

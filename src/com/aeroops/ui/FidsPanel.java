@@ -2,55 +2,123 @@ package com.aeroops.ui;
 
 import com.aeroops.model.Flight;
 import com.aeroops.model.FlightStatus;
+import com.aeroops.model.TicketStatus;
 import com.aeroops.service.AirportService;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
-import javax.swing.table.DefaultTableCellRenderer;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.util.List;
 import java.util.function.Consumer;
 
 public class FidsPanel extends JPanel {
     private final AirportService service;
-    private final DefaultTableModel tableModel;
-    private final JTable table;
-    private final JTextField searchField;
-    private final JComboBox<String> statusFilter;
+    private DefaultTableModel tableModel;
+    private JTable table;
+    private JTextField searchField;
+    private JComboBox<String> statusFilter;
+
+    private ModernComponents.KpiCard kpiFlights;
+    private ModernComponents.KpiCard kpiActivePax;
+    private ModernComponents.KpiCard kpiAvgLoad;
+    private ModernComponents.KpiCard kpiDelayed;
 
     public FidsPanel(AirportService service, Consumer<String> onBookFlightSelected) {
         this.service = service;
 
-        setLayout(new BorderLayout(10, 10));
+        setLayout(new BorderLayout(0, 14));
         setBackground(Theme.BG_DARK);
-        setBorder(new EmptyBorder(12, 14, 12, 14));
+        setBorder(new EmptyBorder(16, 18, 16, 18));
 
-        JPanel topBar = new JPanel(new BorderLayout(10, 0));
-        topBar.setBackground(Theme.BG_PANEL);
-        topBar.setBorder(new EmptyBorder(10, 14, 10, 14));
+        // Ust KPI Kartlari + Filtre Barini tasiyan kapsayici
+        JPanel northWrap = new JPanel(new BorderLayout(0, 12));
+        northWrap.setOpaque(false);
 
-        JLabel title = Theme.createLabel("FIDS — CANLI UÇUŞ BİLGİ EKRANI (DEPARTURES / ARRIVALS)", Theme.ACCENT_GOLD, Theme.FONT_SUBTITLE);
-        topBar.add(title, BorderLayout.WEST);
+        JPanel kpiGrid = new JPanel(new GridLayout(1, 4, 14, 0));
+        kpiGrid.setOpaque(false);
+        kpiFlights = new ModernComponents.KpiCard("Planlı Uçuşlar", "0", "Aktif Seferler", Theme.ACCENT_BLUE);
+        kpiActivePax = new ModernComponents.KpiCard("Aktif Biletler", "0", "Kayıtlı Yolcular", Theme.ACCENT_GREEN);
+        kpiAvgLoad = new ModernComponents.KpiCard("Ortalama Doluluk", "%0", "Tüm seferler", Theme.ACCENT_GOLD);
+        kpiDelayed = new ModernComponents.KpiCard("Rötar / Kritik", "0", "Operasyon Takibi", Theme.ACCENT_RED);
+        kpiGrid.add(kpiFlights);
+        kpiGrid.add(kpiActivePax);
+        kpiGrid.add(kpiAvgLoad);
+        kpiGrid.add(kpiDelayed);
+        northWrap.add(kpiGrid, BorderLayout.NORTH);
 
-        JPanel filters = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
-        filters.setOpaque(false);
-        filters.add(Theme.createLabel("Ara (Sefer/Şehir/Havayolu):", Theme.TEXT_LIGHT, Theme.FONT_BODY));
-        searchField = new JTextField(16);
-        searchField.addActionListener(e -> refreshData());
-        filters.add(searchField);
+        // Filtre ve Aksiyon Cubugu
+        ModernComponents.RoundedPanel filterBar = new ModernComponents.RoundedPanel(12, Theme.BG_PANEL);
+        filterBar.setLayout(new BorderLayout(10, 0));
+        filterBar.setBorder(new EmptyBorder(10, 14, 10, 14));
+
+        JPanel leftSearch = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
+        leftSearch.setOpaque(false);
+        leftSearch.add(Theme.createLabel("Sefer, şehir veya havayolu", Theme.TEXT_SECONDARY, Theme.FONT_SECTION));
+
+        searchField = new JTextField(20);
+        Theme.styleTextField(searchField);
+        searchField.getDocument().addDocumentListener(new DocumentListener() {
+            @Override public void insertUpdate(DocumentEvent e) { refreshData(); }
+            @Override public void removeUpdate(DocumentEvent e) { refreshData(); }
+            @Override public void changedUpdate(DocumentEvent e) { refreshData(); }
+        });
+        leftSearch.add(searchField);
 
         statusFilter = new JComboBox<>();
-        statusFilter.addItem("TÜM DURUMLAR");
+        statusFilter.addItem("Tüm durumlar");
         for (FlightStatus fs : FlightStatus.values()) statusFilter.addItem(fs.getLabel());
+        Theme.styleComboBox(statusFilter);
         statusFilter.addActionListener(e -> refreshData());
-        filters.add(statusFilter);
+        leftSearch.add(statusFilter);
+        filterBar.add(leftSearch, BorderLayout.WEST);
 
-        JButton refreshBtn = Theme.createButton("Filtrele / Yenile", Theme.ACCENT_BLUE);
+        JPanel rightBtns = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        rightBtns.setOpaque(false);
+        ModernComponents.ModernButton refreshBtn = Theme.createButton("Yenile", Theme.BG_CARD);
         refreshBtn.addActionListener(e -> refreshData());
-        filters.add(refreshBtn);
+        rightBtns.add(refreshBtn);
 
-        JButton quickBookBtn = Theme.createButton("Seçili Uçuşa Bilet Al ➔", Theme.ACCENT_GREEN);
+        ModernComponents.ModernButton quickBookBtn = Theme.createButton("Bilet al   →", AeroUI.RED);
+        rightBtns.add(quickBookBtn);
+        filterBar.add(rightBtns, BorderLayout.EAST);
+
+        northWrap.add(filterBar, BorderLayout.SOUTH);
+        add(northWrap, BorderLayout.NORTH);
+
+        // FIDS Tablo Karti
+        ModernComponents.RoundedPanel tableCard = new ModernComponents.RoundedPanel(14, Theme.BG_PANEL);
+        tableCard.setLayout(new BorderLayout(0, 8));
+        tableCard.setBorder(new EmptyBorder(12, 12, 12, 12));
+
+        JPanel tableHeaderBar = new JPanel(new BorderLayout());
+        tableHeaderBar.setOpaque(false);
+        tableHeaderBar.add(Theme.createLabel("Seferler",
+                AeroUI.INK, JourneyPanel.face(19,true)), BorderLayout.WEST);
+        tableCard.add(tableHeaderBar, BorderLayout.NORTH);
+
+        String[] cols = {
+                "Sefer", "Havayolu", "Kalkış", "Varış", "Tarih", "Plan",
+                "Tahmini", "Terminal", "Kontuar", "Kapı", "Uçak",
+                "Doluluk", "Taban fiyat", "Durum"
+        };
+        tableModel = new DefaultTableModel(cols, 0) {
+            @Override
+            public boolean isCellEditable(int row, int column) { return false; }
+        };
+
+        table = new JTable(tableModel);
+        Theme.styleTable(table);
+        table.setRowHeight(50);
+        table.getColumnModel().getColumn(11).setCellRenderer(new ModernComponents.LoadFactorBarRenderer());
+        table.getColumnModel().getColumn(13).setCellRenderer(new ModernComponents.StatusBadgeRenderer());
+        table.getColumnModel().getColumn(11).setPreferredWidth(115);
+        table.getColumnModel().getColumn(13).setPreferredWidth(120);
+
         quickBookBtn.addActionListener(e -> {
             int row = table.getSelectedRow();
             if (row < 0) {
@@ -60,54 +128,27 @@ public class FidsPanel extends JPanel {
             String flightNo = (String) tableModel.getValueAt(row, 0);
             onBookFlightSelected.accept(flightNo);
         });
-        filters.add(quickBookBtn);
 
-        topBar.add(filters, BorderLayout.EAST);
-        add(topBar, BorderLayout.NORTH);
-
-        String[] cols = {
-                "SEFER", "HAVAYOLU", "KALKIŞ", "VARIŞ", "TARİH", "PLAN (STD)",
-                "TAHMİNİ (ETD)", "TERMİNAL", "KONTUAR", "KAPI", "UÇAK TİPİ",
-                "DOLULUK", "GÜNCEL FİYAT", "DURUM"
-        };
-        tableModel = new DefaultTableModel(cols, 0) {
+        table.addMouseListener(new MouseAdapter() {
             @Override
-            public boolean isCellEditable(int row, int column) { return false; }
-        };
-
-        table = new JTable(tableModel);
-        table.setRowHeight(32);
-        table.setFont(new Font("Consolas", Font.BOLD, 12));
-        table.setBackground(new Color(10, 15, 28));
-        table.setForeground(new Color(248, 250, 252));
-        table.setGridColor(new Color(30, 41, 59));
-        table.setSelectionBackground(new Color(30, 64, 175));
-        table.setSelectionForeground(Color.WHITE);
-        table.getTableHeader().setFont(new Font("Segoe UI", Font.BOLD, 12));
-        table.getTableHeader().setBackground(Theme.BG_CARD);
-        table.getTableHeader().setForeground(Theme.ACCENT_GOLD);
-
-        table.getColumnModel().getColumn(13).setCellRenderer(new DefaultTableCellRenderer() {
-            @Override
-            public Component getTableCellRendererComponent(JTable t, Object val, boolean isSel, boolean hasFocus, int row, int col) {
-                Component c = super.getTableCellRendererComponent(t, val, isSel, hasFocus, row, col);
-                setHorizontalAlignment(SwingConstants.CENTER);
-                String s = val == null ? "" : val.toString();
-                if (!isSel) {
-                    c.setBackground(new Color(10, 15, 28));
-                    if (s.contains("ZAMANINDA")) c.setForeground(new Color(52, 211, 153));
-                    else if (s.contains("BİNİŞ") || s.contains("CHECK-IN")) c.setForeground(new Color(56, 189, 248));
-                    else if (s.contains("RÖTAR") || s.contains("SON ÇAĞRI")) c.setForeground(new Color(251, 191, 36));
-                    else if (s.contains("İPTAL") || s.contains("KAPANDI")) c.setForeground(new Color(248, 113, 113));
-                    else c.setForeground(Color.WHITE);
+            public void mouseClicked(MouseEvent e) {
+                if (e.getClickCount() == 2) {
+                    int row = table.getSelectedRow();
+                    if (row >= 0) {
+                        String flightNo = (String) tableModel.getValueAt(row, 0);
+                        onBookFlightSelected.accept(flightNo);
+                    }
                 }
-                return c;
             }
         });
 
-        JScrollPane sp = new JScrollPane(table);
-        sp.getViewport().setBackground(new Color(10, 15, 28));
-        add(sp, BorderLayout.CENTER);
+        // Keep extra details available without crowding the route and status columns.
+        var cm=table.getColumnModel();
+        int[] sequence={0,2,3,4,6,9,13,12,1,11,5,7,8,10};
+        for(int i=0;i<sequence.length;i++)cm.moveColumn(table.convertColumnIndexToView(sequence[i]),i);
+        AeroUI.columns(table,84,153,152,106,123,65,145,115,150,130,84,104,95,159);
+        tableCard.add(Theme.createDarkScrollPane(table), BorderLayout.CENTER);
+        add(tableCard, BorderLayout.CENTER);
 
         refreshData();
     }
@@ -118,13 +159,21 @@ public class FidsPanel extends JPanel {
         String st = (String) statusFilter.getSelectedItem();
 
         List<Flight> list = service.getAllFlights();
+        int delayedOrCrit = 0;
+        double lfSum = 0;
+
         for (Flight f : list) {
+            lfSum += f.getLoadFactorPercent();
+            if (f.getStatus() == FlightStatus.DELAYED || f.getStatus() == FlightStatus.CANCELLED) {
+                delayedOrCrit++;
+            }
+
             boolean matchText = q.isEmpty()
                     || f.getFlightNumber().toLowerCase().contains(q)
                     || f.getAirline().toLowerCase().contains(q)
                     || f.getOrigin().toLowerCase().contains(q)
                     || f.getDestination().toLowerCase().contains(q);
-            boolean matchStatus = "TÜM DURUMLAR".equals(st) || f.getStatus().getLabel().equals(st);
+            boolean matchStatus = st == null || "Tüm durumlar".equals(st) || f.getStatus().getLabel().equals(st);
 
             if (matchText && matchStatus) {
                 tableModel.addRow(new Object[]{
@@ -132,18 +181,28 @@ public class FidsPanel extends JPanel {
                         f.getAirline(),
                         f.getOrigin(),
                         f.getDestination(),
-                        f.getDepartureDate(),
+                        JourneyPanel.pretty(f.getDepartureDate()),
                         f.getScheduledTime(),
                         f.getDelayMinutes() > 0 ? f.getEstimatedTime() + " (+" + f.getDelayMinutes() + "dk)" : f.getEstimatedTime(),
                         f.getTerminal(),
                         f.getCheckInCounter(),
                         f.getGate(),
                         f.getAircraftType().getModelName(),
-                        String.format("%d/%d (%%%.0f)", f.getBookedCount(), f.getTotalCapacity(), f.getLoadFactorPercent()),
+                        String.format("%d/%d %%%.0f", f.getBookedCount(), f.getTotalCapacity(), f.getLoadFactorPercent()),
                         String.format("%.0f TL", f.getCurrentDynamicBasePrice()),
                         f.getStatus().getLabel()
                 });
             }
         }
+
+        long activeTickets = service.getAllTickets().stream()
+                .filter(t -> t.getStatus() != TicketStatus.CANCELLED)
+                .count();
+        double avgLf = list.isEmpty() ? 0.0 : lfSum / list.size();
+
+        kpiFlights.setValue(String.valueOf(list.size()), "Toplam Planlı Sefer");
+        kpiActivePax.setValue(String.valueOf(activeTickets), "Onaylı & Check-in Bilet");
+        kpiAvgLoad.setValue(String.format("%%%.1f", avgLf), "Kabin Doluluk Oranı");
+        kpiDelayed.setValue(String.valueOf(delayedOrCrit), delayedOrCrit == 0 ? "Tüm Uçuşlar Normal" : "Dikkat Gerektiren Sefer");
     }
 }

@@ -1,44 +1,65 @@
-# AeroOps Enterprise — Kurumsal Havaalanı PSS / DCS / FIDS / BHS / OCC Sistemi (Java)
+# AeroOps 1.0 · Havaalanı Bilet Sistemi
 
-Gerçek havacılık yazılım mimarisi (**Amadeus Altéa / Sabre PSS**, **SITA / Altéa DCS**, **FIDS**, **BHS**, **OCC**) esas alınarak geliştirilmiş masaüstü (Java Swing) uygulamasıdır.
+**KYZ205 · Grup 2** — Java 17 ve Swing ile geliştirdiğimiz masaüstü uygulamasında uçuş aramadan kapıda biniş kontrolüne kadar bir yolcunun işlemlerini takip edebilirsiniz. Uygulama eğitim amaçlıdır. Gerçek bilet düzenlemez ve ödeme almaz.
 
-[tanıtım video içi tıklayın](https://drive.google.com/file/d/1NlIoGVQQILkPg3zvhtuwLgIPa9scMsaS/view?usp=drivesdk)
+[Sunumu görüntüle (PDF)](docs/AeroOps_Binis_Sunumu.pdf) · [PowerPoint sunumunu indir](https://github.com/TalhaAhmedYa/-kyz205-proje-grup-2/raw/refs/heads/main/docs/AeroOps_Binis_Sunumu.pptx) · [Uygulamayı indir (JAR)](https://github.com/TalhaAhmedYa/-kyz205-proje-grup-2/raw/refs/heads/main/AeroOps.jar)
 
-## Gerçek Havacılık Modülleri
-1. **FIDS (Flight Information Display System):** Canlı yerel ve UTC (ZULU) saatli, renk kodlu, filtrelemeli havaalanı uçuş bilgi ekranı.
-2. **PSS (Passenger Service System):**
-   - Dinamik Fiyatlandırma (Yield Management — doluluk oranına göre otomatik fiyat çarpanı)
-   - Ücret Paketleri (EcoFly, ExtraFly, PrimeFly, Business Class)
-   - Yolcu Tipleri (ADT Yetişkin, CHD Çocuk, INF Bebek)
-   - IATA 13 haneli E-Bilet No (havayolu muhasebe kodlu: TK=235, PC=624, VF=204, LH=220, BA=125, EK=176) ve 6 haneli PNR
-   - IATA SSR Özel Hizmet Kodları (VGML, GFML, CHML, WCHR, UMNR, PETC)
-   - Sadakat Programı (Miles&Smiles / FFP — mil kazanma, otomatik statü yükseltme ve mil ile indirim)
-3. **DCS (Departure Control System):**
-   - Etkileşimli 2D Uçak Koltuk Haritası (B737-800, A321neo, B787-9 Dreamliner, A350-900; Business 2-2, Economy 3-3, Acil Çıkış sıraları)
-   - Online/Kontuar Check-in, Biniş Sıra No (SEQ) ve Boarding Group (Group 1-4) atama
-   - Bagaj Yönetimi (BHS) ve 10 haneli IATA Bagaj Etiketi (Bag Tag) üretimi
-   - Tarayıcıda açılıp yazdırılabilen **HTML Biniş Kartı (Boarding Pass)** oluşturma
-   - Paket kurallarına göre otomatik iptal ve iade (Refund) hesaplama
-4. **Gate (Kapı Biniş Tarayıcısı):** PNR/E-Bilet tarama simülasyonu, canlı biniş ilerleme çubuğu, yanlış kapı / mükerrer tarama / eksik check-in güvenlik engeli.
-5. **OCC (Operations Control Center — Admin Paneli):**
-   - Yönetici Şifresi: `admin123`
-   - Yeni uçuş planlama, rötar/kapı/kontuar/durum güncelleme (FIDS ekranına anlık yansır)
-   - Uçuş bazlı yolcu manifestosu ve **Excel uyumlu CSV dışa aktarma**
-   - Finansal Ciro, Ek Hizmet Geliri, İade ve Ortalama Doluluk (Load Factor) Analiz Paneli
-   - Sistem Denetim Kayıtları (`aeroops_data/audit_log.txt`)
+![AeroOps ana ekranında Ankara Esenboğa – Belgrad seferi](docs/ana-ekran.png)
 
-## IntelliJ IDEA'da Çalıştırma
-1. ZIP dosyasını bir klasöre çıkartın.
-2. IntelliJ IDEA -> **Open** -> `HavaalaniBiletSistemi` klasörünü seçin.
-3. Sağ üstte JDK uyarısı çıkarsa bilgisayarınızdaki JDK'yı (Java 17 / 21 / 27) seçin.
-4. `src/Main.java` dosyasını açıp yeşil **Run (▶)** butonuna basın.
+## Çalıştırma
 
-## Hazır Test Bilgileri
-- **Admin (OCC) Şifresi:** `admin123`
-- **Örnek Miles&Smiles Kartları:** `TK100001` (Elite Plus), `TK100002` (Elite), `TK100003` (Classic Plus), `TK100004` (Classic)
+Masaüstü desteği olan Java 17 veya üstünü kullanın. İndirdiğiniz `AeroOps.jar` dosyasını yazılabilir bir klasöre taşıyın. O klasörde aşağıdaki komutu çalıştırın.
 
-- # Havaalanı Bilet Sistemi — Grup Görev Dağılımı
-- GitHub Sorumlusu (Ahmed Talha Yağar): Repo oluşturma, commit düzeni ve branch yönetimi.
-- Tasarım Sorumlusu (Ortak Görev): UML sınıf diyagramı, sınıf ve arayüz (UI) tasarımı.
-- Test ve Kalite Sorumlusu (Ege Hüseyinoğlu): Birim testleri (unit test), hata ayıklama (debugging) ve refaktör.
-- Dokümantasyon Sorumlusu (Yasin Eröz): README.md dosyası, proje raporu ve sunum hazırlığı.
+```sh
+java -jar AeroOps.jar
+```
+
+IntelliJ IDEA'da **File → Open** ile `src` klasörünü içeren proje kökünü açın. Project SDK için JDK 17 veya üstünü seçin. Gerekirse `src` klasörünü **Mark Directory as → Sources Root** olarak işaretleyin. [Main.java](src/Main.java) içindeki `main` metodunu çalıştırın.
+
+Uygulama uçuşları, yolcu bilgilerini ve biletleri çalışma klasöründeki `aeroops_data` dizinine kaydeder. Yalnızca örnek veri girin. Yeni bir deneme için farklı bir çalışma klasörü kullanın.
+
+## Ankara Esenboğa – Belgrad örneği
+
+1. Ana ekranda **Ankara Esenboğa → Belgrad** kısayolunu açın. Saat 07.45'te kalkan **AO205** seferini seçin.
+2. Tek yön, yetişkin ve **ExtraFly** seçenekleriyle ilerleyin. Örnek yolcu Deniz Kaya, belge numarası `DEMO205`, e-posta `demo@example.com`, telefon `05000000000`.
+3. **8A** koltuğunu seçin. Ek hizmet veya mil kullanmadan satışı tamamlayın. İlk satışta 3.200 TL taban ücretin 1,25 katsayısıyla çarpılması ve 980 TL vergi ve harcın eklenmesiyle toplam **4.980 TL** oluşur.
+4. Oluşan PNR kodunu not edin. **Biletlerim ve check-in** ekranında bileti açıp check-in işlemini tamamlayın. Biniş kartında **D05** kapısını kontrol edin.
+5. **Personel → Kapı kontrolü** ekranında AO205'i seçin. Aynı PNR'ı iki kez okutun. İlk işlem binişi kaydeder, ikinci işlem mükerrer tarama uyarısı verir.
+
+Personel ekranlarının örnek parolası `admin123`. Örnek mil kartları `TK100001`, `TK100002`, `TK100003` ve `TK100004`.
+
+## Kod yapısı
+
+| Bölüm | Görevi |
+| --- | --- |
+| [Model](src/com/aeroops/model) | Uçuş, yolcu, bilet, ücret paketi, sadakat ve özel hizmet bilgilerini temsil eder. |
+| [AirportService](src/com/aeroops/service/AirportService.java) | Fiyatı hesaplar, satışı kaydeder, koltuk ve kapı kontrollerini yapar. |
+| [DataStore](src/com/aeroops/storage/DataStore.java) | Yerel kayıtları okur ve yazar. Biniş kartı ve yolcu listesi çıktısı üretir. |
+| [Swing arayüzü](src/com/aeroops/ui) | Yolcu ekranlarını, uçuş panosunu, kapı kontrolünü ve operasyon merkezini içerir. |
+
+## Testler
+
+[BookingPanelTestSuite](tests/com/aeroops/test/BookingPanelTestSuite.java) giriş doğrulama, tarih aralığı ve uçuş filtreleri için 29 kontrol içerir. [BoardingTest](tests/com/aeroops/test/BoardingTest.java) Ankara–Belgrad satışını, kaydın yeniden okunmasını ve dört kapı senaryosunu gerçek servis sınıfıyla sınar.
+
+PowerShell'de proje kökünden çalıştırın. Kapı testi her çalıştırmada ayrı bir geçici dizin kullanır.
+
+```powershell
+$classes = Join-Path $PWD 'out'
+$files = (Get-ChildItem src,tests -Recurse -Filter *.java).FullName
+javac -encoding UTF-8 --release 17 -d $classes $files
+java -cp $classes com.aeroops.test.BookingPanelTestSuite
+$demo = New-Item -ItemType Directory -Path (Join-Path $env:TEMP ([guid]::NewGuid().ToString()))
+Push-Location $demo.FullName
+try { java -cp $classes com.aeroops.test.BoardingTest } finally { Pop-Location }
+```
+
+## Ekip ve belgeler
+
+| Ekip üyesi | Sorumluluk |
+| --- | --- |
+| Ahmed Talha Yağar | GitHub deposu, dallar ve commit düzeni |
+| Ege Hüseyinoğlu | Birim testleri, hata ayıklama ve kod düzenleme |
+| Yasin Eröz | README, proje raporu ve sunum |
+| Ortak görev | UML sınıf diyagramı, sınıflar ve kullanıcı arayüzü |
+
+[Görev dağılımı](docs/Gorevler.md) · [Test ve kalite sunumu](Havaalanı%20Bilet%20Sistemi%20—%20Test%20ve%20Kalite%20Sunumu.pdf) · [Tanıtım videosu](video.mp4) · [Google Drive üzerinden izle](https://drive.google.com/file/d/1NlIoGVQQILkPg3zvhtuwLgIPa9scMsaS/view?usp=drivesdk)

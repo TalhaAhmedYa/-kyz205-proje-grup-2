@@ -1,99 +1,87 @@
 package com.aeroops.ui;
 
 import com.aeroops.service.AirportService;
-
 import javax.swing.*;
-import javax.swing.border.EmptyBorder;
 import java.awt.*;
-import java.time.ZoneOffset;
-import java.time.ZonedDateTime;
-import java.time.format.DateTimeFormatter;
+import java.util.LinkedHashMap;
 
 public class MainFrame extends JFrame {
-    private final AirportService service;
-    private final JTabbedPane tabs;
-    private final FidsPanel fidsPanel;
-    private final BookingPanel bookingPanel;
-    private final CheckInPanel checkInPanel;
-    private final GateBoardingPanel gatePanel;
-    private final AdminOccPanel adminPanel;
-    private final JLabel clockLabel;
+    private final AirportService service = new AirportService();
+    private final CardLayout layout = new CardLayout();
+    private final JPanel pages = new JPanel(layout);
+    private final LinkedHashMap<String,JButton> nav = new LinkedHashMap<>();
+    private final CheckInPanel tickets = new CheckInPanel(service,this::refresh,false);
+    private final GateBoardingPanel gate = new GateBoardingPanel(service,this::refresh);
+    private final AdminOccPanel admin = new AdminOccPanel(service,this::refresh);
+    private final BookingPanel sale = new BookingPanel(service,t -> {
+        refresh(); tickets.registerOwnedTicket(t); open("tickets");
+    });
+    private final FidsPanel board = new FidsPanel(service,this::buy);
+    final JourneyPanel home = new JourneyPanel(service,this::buy);
 
-    public MainFrame() {
-        super("AeroOps Enterprise — Havaalanı PSS / DCS / FIDS / OCC Yönetim Sistemi");
-        this.service = new AirportService();
-
-        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        setSize(1360, 840);
-        setMinimumSize(new Dimension(1120, 700));
+    public MainFrame(){
+        super("AeroOps   /   Uçuş ve bilet işlemleri");
+        setDefaultCloseOperation(EXIT_ON_CLOSE);
+        setMinimumSize(new Dimension(1120,675));
+        Rectangle r=GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
+        setSize(Math.min(1460,r.width),Math.min(930,r.height));
         setLocationRelativeTo(null);
-        getContentPane().setBackground(Theme.BG_DARK);
-        setLayout(new BorderLayout());
-
-        JPanel header = new JPanel(new BorderLayout());
-        header.setBackground(new Color(10, 18, 34));
-        header.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createMatteBorder(0, 0, 2, 0, Theme.ACCENT_BLUE),
-                new EmptyBorder(12, 18, 12, 18)
-        ));
-
-        JPanel brandBox = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
-        brandBox.setOpaque(false);
-        brandBox.add(Theme.createLabel("✈ AEROOPS ENTERPRISE", Theme.ACCENT_GOLD, Theme.FONT_TITLE));
-        brandBox.add(Theme.createLabel("  |  PSS • DCS • FIDS • BHS • OCC", Theme.TEXT_MUTED, Theme.FONT_BODY));
-        header.add(brandBox, BorderLayout.WEST);
-
-        clockLabel = Theme.createLabel("", Theme.ACCENT_BLUE, Theme.FONT_MONO);
-        header.add(clockLabel, BorderLayout.EAST);
-        add(header, BorderLayout.NORTH);
-
-        tabs = new JTabbedPane();
-        tabs.setFont(Theme.FONT_SUBTITLE);
-
-        Runnable refreshAll = this::refreshAllTabs;
-
-        fidsPanel = new FidsPanel(service, flightNo -> {
-            bookingPanel.selectFlightByNumber(flightNo);
-            tabs.setSelectedIndex(1);
-        });
-        bookingPanel = new BookingPanel(service, refreshAll);
-        checkInPanel = new CheckInPanel(service, refreshAll);
-        gatePanel = new GateBoardingPanel(service, refreshAll);
-        adminPanel = new AdminOccPanel(service, refreshAll);
-
-        tabs.addTab("1. FIDS (Canlı Uçuş Ekranı)", fidsPanel);
-        tabs.addTab("2. PSS (Bilet Satış & 2D Koltuk)", bookingPanel);
-        tabs.addTab("3. DCS (Check-in, Bagaj & Biniş Kartı)", checkInPanel);
-        tabs.addTab("4. Gate (Kapı Biniş Tarayıcısı)", gatePanel);
-        tabs.addTab("5. OCC (Yönetim, Finans & Loglar)", adminPanel);
-
-        add(tabs, BorderLayout.CENTER);
-
-        JPanel footer = new JPanel(new FlowLayout(FlowLayout.LEFT, 16, 6));
-        footer.setBackground(new Color(10, 18, 34));
-        footer.add(Theme.createLabel("Veri Kaydı: ./aeroops_data/ (Otomatik CSV & Audit Log)", Theme.TEXT_MUTED, new Font("Segoe UI", Font.PLAIN, 11)));
-        footer.add(Theme.createLabel("|  Admin Şifre: admin123  |  Örnek Kartlar: TK100001 - TK100004", Theme.ACCENT_GOLD, new Font("Segoe UI", Font.PLAIN, 11)));
-        add(footer, BorderLayout.SOUTH);
-
-        startAviationClock();
+        JPanel header=new JPanel();
+        header.setBackground(Color.WHITE);
+        header.setLayout(new BoxLayout(header,BoxLayout.X_AXIS));
+        header.setBorder(BorderFactory.createEmptyBorder(0,30,0,30));
+        JButton logo=JourneyPanel.action("AeroOps",()->open("home"),null);
+        logo.setFont(JourneyPanel.face(26,true));
+        logo.setIcon(new Stork(54)); setIconImage(new Stork(256).image());
+        logo.setIconTextGap(11);
+        header.add(logo);header.add(Box.createHorizontalGlue());
+        tab(header,"home","Uçak bileti");
+        tab(header,"sale","Rezervasyon");
+        tab(header,"tickets","Biletlerim ve check-in");
+        tab(header,"board","Uçuş durumu");
+        header.add(Box.createHorizontalGlue());
+        JButton staff=JourneyPanel.action("Personel  ▼",()->{},Theme.BG_CARD);
+        JPopupMenu menu=new JPopupMenu();
+        for(String key:new String[]{"gate","admin"}){
+            JMenuItem item=new JMenuItem(key.equals("gate")?"Kapı kontrolü":"Operasyon merkezi");
+            item.addActionListener(e->{
+                if(key.equals("gate")){
+                    JPasswordField input=new JPasswordField(18); AeroUI.input(input);
+                    if(JOptionPane.showConfirmDialog(this,input,"Personel parolası",JOptionPane.OK_CANCEL_OPTION)!=0)return;
+                    if(!service.verifyAdminPassword(new String(input.getPassword()))){
+                        JOptionPane.showMessageDialog(this,"Parola hatalı.");return;
+                    }
+                    gate.refreshFlights();
+                }
+                open(key);
+            });
+            item.setBackground(Color.WHITE);item.setForeground(AeroUI.INK);item.setFont(JourneyPanel.face(15,true));item.setBorder(BorderFactory.createEmptyBorder(12,20,12,20));menu.add(item);
+        }
+        staff.setFont(new Font("Dialog",Font.BOLD,13));staff.addActionListener(e->menu.show(staff,0,staff.getHeight()));
+        staff.setMaximumSize(new Dimension(124,39));header.add(staff);
+        header.setPreferredSize(new Dimension(1080,72));add(header,BorderLayout.NORTH);
+        pages.add(home,"home");pages.add(AeroUI.page(sale,"Rezervasyon","Tarifeni seç, yolcu bilgilerini gir ve koltuğunu ayır."),"sale");pages.add(AeroUI.page(tickets,"Biletlerim ve check-in","Biletini bul, seyahat bilgilerini güncelle ve biniş kartını al."),"tickets");
+        pages.add(AeroUI.page(board,"Uçuş durumu","Kalkış saatlerini, kapı bilgilerini ve gecikmeleri takip et."),"board");pages.add(AeroUI.page(gate,"Kapı kontrolü","Seferi seç ve yolcunun rezervasyon kodunu doğrula."),"gate");pages.add(AeroUI.page(admin,"Operasyon merkezi","Sefer planlama, yolcu işlemleri ve finansal raporlar"),"admin");
+        add(pages);open("home");
     }
-
-    private void refreshAllTabs() {
-        fidsPanel.refreshData();
-        bookingPanel.refreshFlights();
-        checkInPanel.renderCurrentTicket();
-        gatePanel.refreshFlights();
-        adminPanel.refreshAllAdminViews();
+    private void tab(JPanel bar,String k,String label){
+        JButton b=JourneyPanel.action(label,()->open(k),null);
+        b.setMaximumSize(new Dimension(b.getPreferredSize().width+32,72));
+        nav.put(k,b);bar.add(b);bar.add(Box.createHorizontalStrut(28));
     }
-
-    private void startAviationClock() {
-        DateTimeFormatter fmt = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
-        Timer timer = new Timer(1000, e -> {
-            String local = ZonedDateTime.now().format(fmt);
-            String zulu = ZonedDateTime.now(ZoneOffset.UTC).format(DateTimeFormatter.ofPattern("HH:mm:ss")) + "Z";
-            clockLabel.setText("LOCAL: " + local + "   |   UTC (ZULU): " + zulu);
+    void open(String k){
+        if(k.equals("home"))home.refresh();
+        nav.forEach((id,b)->{
+            boolean active=id.equals(k);
+            b.setForeground(active?Theme.ACCENT_BLUE:Theme.TEXT_LIGHT);
+            b.setBorder(BorderFactory.createMatteBorder(3,0,3,0,Color.WHITE));
+            if(active)b.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createEmptyBorder(3,0,0,0),BorderFactory.createMatteBorder(0,0,3,0,Theme.ACCENT_BLUE)));
         });
-        timer.setInitialDelay(0);
-        timer.start();
+        layout.show(pages,k);
+    }
+    private void buy(String no){sale.startFlight(no);open("sale");}
+    private void refresh(){
+        board.refreshData();sale.refreshFlights();tickets.refreshOwnPnrList();
+        gate.refreshFlights();admin.refreshAllAdminViews();home.refresh();
     }
 }

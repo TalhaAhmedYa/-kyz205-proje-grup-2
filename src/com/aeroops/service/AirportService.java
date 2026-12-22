@@ -45,8 +45,14 @@ public class AirportService {
             seedFlightsAndSampleTickets();
             persistAll();
         }
+        // Add the classroom route to both new and previously saved profiles.
+        if (!flights.containsKey("AO205")) {
+            addFlightInternal(new Flight("AO205", "AeroOps", "ESB - Ankara", "BEG - Belgrad",
+                    LocalDate.now().toString(), "07:45", 0, "D05", "Dış Hatlar", "E01-E04",
+                    AircraftType.A321_NEO, 3200.0, 715, FlightStatus.CHECK_IN_OPEN));
+            dataStore.saveFlights(flights.values());
+        }
     }
-
     private void seedLoyaltyMembers() {
         addMemberInternal(new LoyaltyMember("TK100001", "Ahmet Yılmaz", LoyaltyTier.ELITE_PLUS, 92400));
         addMemberInternal(new LoyaltyMember("TK100002", "Zeynep Kaya", LoyaltyTier.ELITE, 48500));
@@ -61,21 +67,52 @@ public class AirportService {
     private void seedFlightsAndSampleTickets() {
         String today = LocalDate.now().toString();
         String tomorrow = LocalDate.now().plusDays(1).toString();
+        String day2 = LocalDate.now().plusDays(2).toString();
+        String day3 = LocalDate.now().plusDays(3).toString();
+        String day4 = LocalDate.now().plusDays(4).toString();
+        String day5 = LocalDate.now().plusDays(5).toString();
 
+        // İç Hatlar (Türkiye geneli)
         addFlightInternal(new Flight("TK2124", "Turkish Airlines", "ESB - Ankara", "IST - İstanbul",
                 today, "08:30", 0, "A04", "İç Hatlar", "B10-B14", AircraftType.A321_NEO, 1450.0, 220, FlightStatus.BOARDING));
-        addFlightInternal(new Flight("TK1985", "Turkish Airlines", "IST - İstanbul", "LHR - Londra",
-                today, "13:15", 0, "F12", "Dış Hatlar", "G01-G08", AircraftType.B787_9, 6800.0, 1550, FlightStatus.CHECK_IN_OPEN));
         addFlightInternal(new Flight("PC2662", "Pegasus Airlines", "ESB - Ankara", "AYT - Antalya",
                 today, "11:40", 25, "A09", "İç Hatlar", "C04-C06", AircraftType.B737_800, 1180.0, 240, FlightStatus.DELAYED));
+        addFlightInternal(new Flight("TK2152", "Turkish Airlines", "IST - İstanbul", "ADB - İzmir",
+                today, "10:15", 0, "A02", "İç Hatlar", "B01-B05", AircraftType.A321_NEO, 1320.0, 215, FlightStatus.CHECK_IN_OPEN));
+        addFlightInternal(new Flight("VF3108", "AJet", "SAW - İstanbul Sabiha Gökçen", "TZX - Trabzon",
+                today, "14:00", 0, "B06", "İç Hatlar", "D01-D04", AircraftType.B737_800, 1290.0, 460, FlightStatus.ON_TIME));
+        addFlightInternal(new Flight("PC2810", "Pegasus Airlines", "ADB - İzmir", "GZT - Gaziantep",
+                tomorrow, "09:50", 0, "A12", "İç Hatlar", "C07-C10", AircraftType.B737_800, 1420.0, 520, FlightStatus.ON_TIME));
+        addFlightInternal(new Flight("TK2418", "Turkish Airlines", "IST - İstanbul", "DLM - Dalaman",
+                tomorrow, "12:30", 0, "A07", "İç Hatlar", "B15-B18", AircraftType.A321_NEO, 1590.0, 310, FlightStatus.ON_TIME));
+        addFlightInternal(new Flight("VF3220", "AJet", "ESB - Ankara", "BJV - Bodrum",
+                day3, "15:10", 0, "B03", "İç Hatlar", "D05-D08", AircraftType.B737_800, 1540.0, 330, FlightStatus.ON_TIME));
+
+        // Dış Hatlar (Avrupa & Orta Doğu)
+        addFlightInternal(new Flight("TK1985", "Turkish Airlines", "IST - İstanbul", "LHR - Londra",
+                today, "13:15", 0, "F12", "Dış Hatlar", "G01-G08", AircraftType.B787_9, 6800.0, 1550, FlightStatus.CHECK_IN_OPEN));
         addFlightInternal(new Flight("VF3012", "AJet", "ESB - Ankara", "BER - Berlin",
                 today, "16:20", 0, "B02", "Dış Hatlar", "D12-D15", AircraftType.B737_800, 3950.0, 1260, FlightStatus.ON_TIME));
         addFlightInternal(new Flight("LH1305", "Lufthansa", "IST - İstanbul", "FRA - Frankfurt",
                 today, "18:05", 0, "D07", "Dış Hatlar", "H10-H14", AircraftType.A321_NEO, 5900.0, 1160, FlightStatus.ON_TIME));
-        addFlightInternal(new Flight("TK0001", "Turkish Airlines", "IST - İstanbul", "JFK - New York",
-                tomorrow, "14:45", 0, "G02", "Dış Hatlar", "E01-E12", AircraftType.A350_900, 18500.0, 5020, FlightStatus.ON_TIME));
+        addFlightInternal(new Flight("TK1821", "Turkish Airlines", "IST - İstanbul", "AMS - Amsterdam",
+                tomorrow, "10:40", 0, "F05", "Dış Hatlar", "G09-G14", AircraftType.A321_NEO, 6250.0, 1380, FlightStatus.ON_TIME));
+        addFlightInternal(new Flight("TK1827", "Turkish Airlines", "IST - İstanbul", "CDG - Paris",
+                tomorrow, "16:50", 0, "F14", "Dış Hatlar", "G15-G20", AircraftType.B787_9, 6600.0, 1410, FlightStatus.ON_TIME));
+        addFlightInternal(new Flight("PC1190", "Pegasus Airlines", "SAW - İstanbul Sabiha Gökçen", "FCO - Roma",
+                day2, "11:20", 0, "C11", "Dış Hatlar", "E01-E06", AircraftType.B737_800, 4450.0, 860, FlightStatus.ON_TIME));
         addFlightInternal(new Flight("EK0122", "Emirates", "IST - İstanbul", "DXB - Dubai",
                 tomorrow, "20:05", 0, "C18", "Dış Hatlar", "K01-K06", AircraftType.B787_9, 11200.0, 1870, FlightStatus.ON_TIME));
+        addFlightInternal(new Flight("QR0240", "Qatar Airways", "IST - İstanbul", "DOH - Doha",
+                day2, "19:10", 0, "D15", "Dış Hatlar", "J01-J05", AircraftType.A350_900, 10800.0, 1690, FlightStatus.ON_TIME));
+
+        // Kıtalararası (Amerika & Asya)
+        addFlightInternal(new Flight("TK0001", "Turkish Airlines", "IST - İstanbul", "JFK - New York",
+                tomorrow, "14:45", 0, "G02", "Dış Hatlar", "E01-E12", AircraftType.A350_900, 18500.0, 5020, FlightStatus.ON_TIME));
+        addFlightInternal(new Flight("TK0060", "Turkish Airlines", "IST - İstanbul", "SIN - Singapur",
+                day4, "13:30", 0, "G08", "Dış Hatlar", "H01-H08", AircraftType.B787_9, 19400.0, 5410, FlightStatus.ON_TIME));
+        addFlightInternal(new Flight("TK0198", "Turkish Airlines", "IST - İstanbul", "HND - Tokyo",
+                day5, "01:25", 0, "G11", "Dış Hatlar", "H09-H16", AircraftType.A350_900, 22800.0, 5580, FlightStatus.ON_TIME));
 
         Flight tk2124 = flights.get("TK2124");
         for (String s : new String[]{"1A", "1C", "2D", "5A", "5B", "5C", "6D", "7F", "10A", "10B"}) {
@@ -290,7 +327,8 @@ public class AirportService {
     public void changeSeat(String pnr, String newSeat) {
         Ticket t = tickets.get(pnr.toUpperCase());
         if (t == null) throw new IllegalArgumentException("Bilet bulunamadı.");
-        if (t.getStatus() == TicketStatus.CANCELLED || t.getStatus() == TicketStatus.BOARDED) {
+        if (t.getStatus() == TicketStatus.CANCELLED || t.getStatus() == TicketStatus.NO_SHOW
+                || t.getStatus() == TicketStatus.BOARDED) {
             throw new IllegalStateException("Bu biletin koltuğu değiştirilemez (" + t.getStatus().getLabel() + ").");
         }
         Flight f = flights.get(t.getFlightNumber());
@@ -309,6 +347,7 @@ public class AirportService {
     public void addBaggageAndGenerateTag(String pnr, int addKg) {
         Ticket t = tickets.get(pnr.toUpperCase());
         if (t == null) throw new IllegalArgumentException("Bilet bulunamadı.");
+        if (t.getStatus() == TicketStatus.NO_SHOW) throw new IllegalStateException("Uçuşa gelmeyen yolcunun kaydı kapalıdır.");
         if (t.getStatus() == TicketStatus.CANCELLED) throw new IllegalStateException("İptal edilmiş bilete bagaj eklenemez.");
         Flight f = flights.get(t.getFlightNumber());
 
@@ -327,6 +366,7 @@ public class AirportService {
     public void checkInTicket(String pnr, boolean dropBaggage) {
         Ticket t = tickets.get(pnr.toUpperCase());
         if (t == null) throw new IllegalArgumentException("Bilet bulunamadı.");
+        if (t.getStatus() == TicketStatus.NO_SHOW) throw new IllegalStateException("Uçuşa gelmeyen yolcunun kaydı kapalıdır.");
         if (t.getStatus() == TicketStatus.CANCELLED) throw new IllegalStateException("İptal edilmiş bilet check-in yapılamaz.");
         if (t.getStatus() == TicketStatus.BOARDED) throw new IllegalStateException("Yolcu zaten uçağa binmiş.");
         if (t.getStatus() == TicketStatus.CHECKED_IN) throw new IllegalStateException("Check-in zaten tamamlanmış.");
@@ -396,6 +436,7 @@ public class AirportService {
     public double cancelTicket(String pnr) {
         Ticket t = tickets.get(pnr.toUpperCase());
         if (t == null) throw new IllegalArgumentException("Bilet bulunamadı.");
+        if (t.getStatus() == TicketStatus.NO_SHOW) throw new IllegalStateException("Uçuşa gelmeyen yolcunun kaydı kapalıdır.");
         if (t.getStatus() == TicketStatus.CANCELLED) throw new IllegalStateException("Bilet zaten iptal edilmiş.");
         if (t.getStatus() == TicketStatus.BOARDED) throw new IllegalStateException("Uçağa binmiş yolcunun bileti iptal edilemez.");
 
@@ -484,5 +525,168 @@ public class AirportService {
             sb.append(random.nextInt(10));
         }
         return sb.toString();
+    }
+
+    public void validateApis(Flight flight, String nationality, String passportExpiry, String visaStatus) {
+        if (!flight.isInternational()) return;
+        String nat = (nationality == null || nationality.isBlank()) ? "" : nationality.trim().toUpperCase();
+        String exp = (passportExpiry == null || passportExpiry.isBlank()) ? "" : passportExpiry.trim();
+        String visa = (visaStatus == null || visaStatus.isBlank()) ? "" : visaStatus.trim().toUpperCase();
+
+        if (nat.length() < 2) {
+            throw new IllegalArgumentException("APIS Hatası: Dış hat uçuşu için yolcu uyruğu (ISO kodu) zorunludur.");
+        }
+        try {
+            java.time.LocalDate expDate = java.time.LocalDate.parse(exp);
+            java.time.LocalDate flightDate = java.time.LocalDate.parse(flight.getDepartureDate());
+            if (expDate.isBefore(flightDate.plusMonths(3))) {
+                throw new IllegalArgumentException("APIS Hatası: Dış hat uçuşu için pasaport geçerliliği uçuş tarihinden en az 3 ay sonrasına kadar olmalıdır.");
+            }
+        } catch (java.time.format.DateTimeParseException e) {
+            throw new IllegalArgumentException("APIS Hatası: Pasaport son kullanma tarihi YYYY-AA-GG formatında olmalıdır.");
+        }
+        if (!"TR".equals(nat) && "VISA_REQUIRED".equals(visa)) {
+            throw new IllegalArgumentException("APIS / SITA Timatic Uyarısı: " + nat + " uyruğu için vize doğrulaması eksik.");
+        }
+    }
+
+    public String checkMinimumConnectingTime(Flight leg1, Flight leg2, String tripType) {
+        if (leg1 == null || leg2 == null) return "Tek bacak";
+        boolean isIntl = leg1.isInternational() || leg2.isInternational();
+        int requiredMin = isIntl ? 90 : 45;
+        if ("ROUND_TRIP".equals(tripType)) {
+            return "GIDIŞ-DÖNÜŞ OK (MCT gerekmez)";
+        }
+        try {
+            java.time.LocalTime t1 = java.time.LocalTime.parse(leg1.getEstimatedTime(), java.time.format.DateTimeFormatter.ofPattern("HH:mm"));
+            java.time.LocalTime t2 = java.time.LocalTime.parse(leg2.getEstimatedTime(), java.time.format.DateTimeFormatter.ofPattern("HH:mm"));
+            long diff = java.time.Duration.between(t1, t2).toMinutes();
+            if (diff < 0) diff += 24 * 60;
+            if (diff < requiredMin) {
+                throw new IllegalArgumentException("MCT İHLALİ: Bağlantılı uçuş için en az " + requiredMin + " dk aktarma süresi gerekir (Mevcut: " + diff + " dk).");
+            }
+            return "MCT UYGUN (" + diff + " dk >= " + requiredMin + " dk)";
+        } catch (IllegalArgumentException iae) {
+            throw iae;
+        } catch (Exception e) {
+            return "MCT KONTROL EDİLDİ";
+        }
+    }
+
+    public Ticket bookTicketExtended(String flightNumber, String leg2FlightNo, String leg2Seat, String tripType,
+                                     String fullName, String docNo, String nationality, String passportExpiry, String visaStatus,
+                                     String email, String phone, String passengerType, String milesCardNo,
+                                     FarePackage farePkg, String seatNumber, int extraBaggageKg, SsrCode ssr, int milesToRedeem) {
+        Flight flight = flights.get(flightNumber.toUpperCase());
+        if (flight == null) throw new IllegalArgumentException("Uçuş bulunamadı.");
+        validateApis(flight, nationality, passportExpiry, visaStatus);
+
+        Flight leg2 = null;
+        if (leg2FlightNo != null && !leg2FlightNo.isBlank() && !"YOK".equalsIgnoreCase(leg2FlightNo)) {
+            leg2 = flights.get(leg2FlightNo.toUpperCase());
+            if (leg2 == null) throw new IllegalArgumentException("2. bacak uçuş bulunamadı.");
+            checkMinimumConnectingTime(flight, leg2, tripType);
+            if (leg2Seat != null && !leg2Seat.isBlank()) {
+                if (leg2.isSeatOccupied(leg2Seat)) throw new IllegalStateException("2. bacak koltuğu dolu: " + leg2Seat);
+                leg2.occupySeat(leg2Seat);
+            }
+        }
+
+        Ticket t = bookTicket(flightNumber, fullName, docNo, email, phone, passengerType, milesCardNo,
+                farePkg, seatNumber, extraBaggageKg, ssr, milesToRedeem);
+
+        LoyaltyMember member = findLoyaltyMember(milesCardNo);
+        double leg2Fare = 0;
+        if (leg2 != null) {
+            leg2Fare = Math.round(leg2.getCurrentDynamicBasePrice() * farePkg.getPriceMultiplier() * 0.85);
+            if (member != null) {
+                member.addMiles((int) Math.round(leg2.getDistanceMiles() * farePkg.getMileMultiplier()));
+            }
+        }
+
+        Passenger enrichedPax = new Passenger(fullName, docNo, nationality, passportExpiry, visaStatus,
+                email, phone, passengerType, member != null ? member.getCardNumber() : "",
+                member != null ? member.getTier() : LoyaltyTier.NONE);
+
+        Ticket enriched = new Ticket(
+                t.getPnr(), t.getETicketNumber(), t.getFlightNumber(),
+                leg2 != null ? leg2.getFlightNumber() : "",
+                leg2Seat == null ? "" : leg2Seat.toUpperCase(),
+                tripType == null ? "ONE_WAY" : tripType,
+                enrichedPax, t.getFarePackage(), t.getSeatNumber(), t.getExtraBaggageKg(),
+                t.getBaggageTagId(), t.getSsrCode(), t.getBaseFare(), t.getTaxesAndFees(),
+                t.getAncillaryFees() + leg2Fare, t.getDiscountAmount(), t.getTotalPrice() + leg2Fare,
+                t.getRefundedAmount(), t.getCompensationVoucher(), t.getMilesEarned(),
+                t.getStatus(), t.getCreatedAt(), t.getCheckedInAt(), t.getBoardedAt(),
+                t.getBoardingSequenceNo(), t.getBoardingGroup()
+        );
+        tickets.put(t.getPnr(), enriched);
+        persistAll();
+        dataStore.appendAuditLog("APIS/PSS", "BOOK_EXT",
+                "PNR=" + t.getPnr() + " | Trip=" + tripType + " | Nat=" + nationality + " | Visa=" + visaStatus);
+        return enriched;
+    }
+
+    public double upsellTicketPackage(String pnr, FarePackage targetPackage) {
+        Ticket t = tickets.get(pnr.toUpperCase());
+        if (t == null) throw new IllegalArgumentException("Bilet bulunamadı.");
+        if (t.getStatus() == TicketStatus.CANCELLED || t.getStatus() == TicketStatus.NO_SHOW
+                || t.getStatus() == TicketStatus.BOARDED) {
+            throw new IllegalStateException("Bu bilet için paket yükseltmesi yapılamaz.");
+        }
+        if (targetPackage.getPriceMultiplier() <= t.getFarePackage().getPriceMultiplier()) {
+            throw new IllegalArgumentException("Yalnızca daha üst bir pakete yükseltme yapılabilir.");
+        }
+        Flight f = flights.get(t.getFlightNumber());
+        double diff = Math.round((targetPackage.getPriceMultiplier() - t.getFarePackage().getPriceMultiplier())
+                * f.getCurrentDynamicBasePrice() * 0.65);
+        t.applyUpsell(targetPackage, diff);
+        persistAll();
+        dataStore.appendAuditLog("DCS", "UPSELL",
+                "PNR=" + pnr + " | " + targetPackage.getDisplayName() + " | +" + diff + " TL");
+        return diff;
+    }
+
+    public String involuntaryReroute(String pnr, String newFlightNumber, boolean voluntary) {
+        Ticket t = tickets.get(pnr.toUpperCase());
+        if (t == null) throw new IllegalArgumentException("Bilet bulunamadı.");
+        if (t.getStatus() == TicketStatus.NO_SHOW) throw new IllegalStateException("Uçuşa gelmeyen yolcunun kaydı kapalıdır.");
+        Flight oldF = flights.get(t.getFlightNumber());
+        Flight newF = flights.get(newFlightNumber.toUpperCase());
+        if (newF == null) throw new IllegalArgumentException("Hedef uçuş bulunamadı.");
+        if (oldF != null) oldF.releaseSeat(t.getSeatNumber());
+
+        String rerouteSeat = "14C";
+        for (String cand : new String[]{"14A", "14B", "14C", "14D", "15A", "15C", "16D"}) {
+            if (!newF.isSeatOccupied(cand)) {
+                rerouteSeat = cand;
+                break;
+            }
+        }
+        newF.occupySeat(rerouteSeat);
+        t.setSeatNumber(rerouteSeat);
+
+        double voucher = voluntary ? 1500.0 : 2500.0;
+        int bonusMiles = voluntary ? 3000 : 5000;
+        t.addCompensationVoucher(voucher);
+
+        LoyaltyMember m = findLoyaltyMember(t.getPassenger().getMilesCardNo());
+        if (m != null) m.addMiles(bonusMiles);
+
+        Ticket rerouted = new Ticket(
+                t.getPnr(), t.getETicketNumber(), newF.getFlightNumber(),
+                t.getReturnOrConnectingFlight(), t.getReturnOrConnectingSeat(), t.getTripType(),
+                t.getPassenger(), t.getFarePackage(), rerouteSeat, t.getExtraBaggageKg(),
+                t.getBaggageTagId(), t.getSsrCode(), t.getBaseFare(), t.getTaxesAndFees(),
+                t.getAncillaryFees(), t.getDiscountAmount(), t.getTotalPrice(),
+                t.getRefundedAmount(), t.getCompensationVoucher(), t.getMilesEarned() + bonusMiles,
+                t.getStatus(), t.getCreatedAt(), t.getCheckedInAt(), t.getBoardedAt(),
+                t.getBoardingSequenceNo(), t.getBoardingGroup()
+        );
+        tickets.put(t.getPnr(), rerouted);
+        persistAll();
+        dataStore.appendAuditLog("OCC", voluntary ? "VDB_REROUTE" : "IDB_REROUTE",
+                "PNR=" + pnr + " -> " + newF.getFlightNumber() + " | Voucher=" + voucher + " TL | +" + bonusMiles + " Mil");
+        return newF.getFlightNumber() + " (" + rerouteSeat + ") | Tazminat: " + voucher + " TL + " + bonusMiles + " Mil";
     }
 }

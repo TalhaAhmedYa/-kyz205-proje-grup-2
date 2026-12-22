@@ -1,14 +1,14 @@
 package com.aeroops.model;
 
 public enum FlightStatus {
-    ON_TIME("ZAMANINDA"),
-    CHECK_IN_OPEN("CHECK-IN AÇIK"),
-    BOARDING("BİNİŞ BAŞLADI"),
-    LAST_CALL("SON ÇAĞRI"),
-    GATE_CLOSED("KAPI KAPANDI"),
-    DELAYED("RÖTARLI"),
-    DEPARTED("KALKIŞ YAPTI"),
-    CANCELLED("İPTAL");
+    ON_TIME("Zamanında"),
+    CHECK_IN_OPEN("Check-in Açık"),
+    BOARDING("Biniş Başladı"),
+    LAST_CALL("Son Çağrı"),
+    DELAYED("Rötarlı"),
+    GATE_CLOSED("Kapı Kapandı"),
+    DEPARTED("Kalktı"),
+    CANCELLED("İptal");
 
     private final String label;
 
@@ -17,11 +17,6 @@ public enum FlightStatus {
     }
 
     public String getLabel() {
-        return label;
-    }
-
-    @Override
-    public String toString() {
         return label;
     }
 }

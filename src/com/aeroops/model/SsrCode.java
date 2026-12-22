@@ -1,27 +1,34 @@
 package com.aeroops.model;
 
 public enum SsrCode {
-    NONE("Standart (Yok)", 0.0),
-    VGML("VGML - Vegan / Vejetaryen Menü", 0.0),
-    GFML("GFML - Glutensiz Özel Menü", 0.0),
-    CHML("CHML - Çocuk Menüsü", 0.0),
-    WCHR("WCHR - Tekerlekli Sandalye Desteği", 0.0),
-    UMNR("UMNR - Refakatsiz Çocuk Hizmeti", 750.0),
-    PETC("PETC - Kabin İçi Evcil Hayvan (8 KG)", 1250.0);
+    NONE("Standart (Ek Talep Yok)", 0.0),
+    WCHR("Tekerlekli Sandalye (WCHR)", 0.0),
+    VGML("Vejetaryen Menü (VGML)", 150.0),
+    GFML("Glutensiz Menü (GFML)", 0.0),
+    CHML("Çocuk Menüsü (CHML)", 0.0),
+    AVML("Özel Menü (AVML)", 150.0),
+    UMNR("Refakatsiz Çocuk (UMNR)", 450.0),
+    PETC("Kabin İçi Evcil Hayvan (PETC)", 850.0),
+    EXST("Ekstra Koltuk (EXST)", 1200.0);
 
-    private final String description;
+    private final String label;
     private final double extraFee;
 
-    SsrCode(String description, double extraFee) {
-        this.description = description;
+    SsrCode(String label, double extraFee) {
+        this.label = label;
         this.extraFee = extraFee;
     }
 
-    public String getDescription() { return description; }
-    public double getExtraFee() { return extraFee; }
+    public String getLabel() {
+        return label;
+    }
+
+    public double getExtraFee() {
+        return extraFee;
+    }
 
     @Override
     public String toString() {
-        return extraFee > 0 ? description + " (+" + (int) extraFee + " TL)" : description;
+        return extraFee > 0 ? label + " (+" + (int) extraFee + " TL)" : label;
     }
 }

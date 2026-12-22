@@ -113,15 +113,21 @@ public class DataStore {
 
     public void saveTickets(Collection<Ticket> tickets) {
         List<String> lines = new ArrayList<>();
-        lines.add("pnr|eTicket|flightNo|name|doc|email|phone|paxType|milesNo|tier|farePkg|seat|extraBag|bagTag|ssr|baseFare|taxes|ancillary|discount|total|refunded|milesEarned|status|createdAt|checkedInAt|boardedAt|seq|group");
+        lines.add("pnr|eTicket|flightNo|leg2Flight|leg2Seat|tripType|name|doc|nat|exp|visa|email|phone|paxType|milesNo|tier|farePkg|seat|extraBag|bagTag|ssr|baseFare|taxes|ancillary|discount|total|refunded|voucher|milesEarned|status|createdAt|checkedInAt|boardedAt|seq|group");
         for (Ticket t : tickets) {
             Passenger pax = t.getPassenger();
             lines.add(String.join("|",
                     clean(t.getPnr()),
                     clean(t.getETicketNumber()),
                     clean(t.getFlightNumber()),
+                    clean(t.getReturnOrConnectingFlight()),
+                    clean(t.getReturnOrConnectingSeat()),
+                    clean(t.getTripType()),
                     clean(pax.getFullName()),
                     clean(pax.getDocumentNo()),
+                    clean(pax.getNationality()),
+                    clean(pax.getPassportExpiry()),
+                    clean(pax.getVisaStatus()),
                     clean(pax.getEmail()),
                     clean(pax.getPhone()),
                     clean(pax.getPassengerType()),
@@ -138,6 +144,7 @@ public class DataStore {
                     String.valueOf(t.getDiscountAmount()),
                     String.valueOf(t.getTotalPrice()),
                     String.valueOf(t.getRefundedAmount()),
+                    String.valueOf(t.getCompensationVoucher()),
                     String.valueOf(t.getMilesEarned()),
                     t.getStatus().name(),
                     clean(t.getCreatedAt()),
@@ -161,19 +168,35 @@ public class DataStore {
             List<String> lines = Files.readAllLines(TICKETS_FILE, StandardCharsets.UTF_8);
             for (int i = 1; i < lines.size(); i++) {
                 String[] p = lines.get(i).split("\\|", -1);
-                if (p.length < 28) continue;
-                Passenger pax = new Passenger(p[3], p[4], p[5], p[6], p[7], p[8], LoyaltyTier.valueOf(p[9]));
-                Ticket t = new Ticket(
-                        p[0], p[1], p[2], pax,
-                        FarePackage.valueOf(p[10]), p[11], Integer.parseInt(p[12]), p[13],
-                        SsrCode.valueOf(p[14]),
-                        Double.parseDouble(p[15]), Double.parseDouble(p[16]),
-                        Double.parseDouble(p[17]), Double.parseDouble(p[18]),
-                        Double.parseDouble(p[19]), Double.parseDouble(p[20]),
-                        Integer.parseInt(p[21]), TicketStatus.valueOf(p[22]),
-                        p[23], p[24], p[25], Integer.parseInt(p[26]), p[27]
-                );
-                result.add(t);
+                if (p.length >= 35) {
+                    Passenger pax = new Passenger(p[6], p[7], p[8], p[9], p[10], p[11], p[12], p[13], p[14], LoyaltyTier.valueOf(p[15]));
+                    Ticket t = new Ticket(
+                            p[0], p[1], p[2], p[3], p[4], p[5], pax,
+                            FarePackage.valueOf(p[16]), p[17], Integer.parseInt(p[18]), p[19],
+                            SsrCode.valueOf(p[20]),
+                            Double.parseDouble(p[21]), Double.parseDouble(p[22]),
+                            Double.parseDouble(p[23]), Double.parseDouble(p[24]),
+                            Double.parseDouble(p[25]), Double.parseDouble(p[26]),
+                            Double.parseDouble(p[27]), Integer.parseInt(p[28]),
+                            TicketStatus.valueOf(p[29]), p[30], p[31], p[32],
+                            Integer.parseInt(p[33]), p[34]
+                    );
+                    result.add(t);
+                } else if (p.length >= 28) {
+                    Passenger pax = new Passenger(p[3], p[4], p[5], p[6], p[7], p[8], LoyaltyTier.valueOf(p[9]));
+                    Ticket t = new Ticket(
+                            p[0], p[1], p[2], pax,
+                            FarePackage.valueOf(p[10]), p[11], Integer.parseInt(p[12]), p[13],
+                            SsrCode.valueOf(p[14]),
+                            Double.parseDouble(p[15]), Double.parseDouble(p[16]),
+                            Double.parseDouble(p[17]), Double.parseDouble(p[18]),
+                            Double.parseDouble(p[19]), Double.parseDouble(p[20]),
+                            Integer.parseInt(p[21]), TicketStatus.valueOf(p[22]),
+                            p[23], p[24], p[25], Integer.parseInt(p[26]), p[27]
+                    );
+                    result.add(t);
+                }
+
             }
         } catch (Exception e) {
             System.err.println("Biletler yüklenemedi: " + e.getMessage());
@@ -241,10 +264,10 @@ public class DataStore {
                   <meta charset="UTF-8">
                   <title>Biniş Kartı - %s</title>
                   <style>
-                    body { font-family: Segoe UI, Arial, sans-serif; background: #0f172a; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; color: #0f172a; }
-                    .pass { display: flex; background: #ffffff; border-radius: 16px; overflow: hidden; box-shadow: 0 24px 60px rgba(0,0,0,0.45); width: 880px; }
+                    body { font-family: Segoe UI, Arial, sans-serif; background: #eef5fa; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; color: #0f172a; }
+                    .pass { display: flex; background: #ffffff; border-radius: 16px; overflow: hidden; box-shadow: 0 24px 60px rgba(17,58,94,0.13); width: 880px; }
                     .main { flex: 2.3; padding: 28px 32px; border-right: 2px dashed #cbd5e1; position: relative; }
-                    .stub { flex: 1; padding: 28px 24px; background: #f8fafc; }
+                    .stub { flex: 1; padding: 28px 24px; background: #e3f2fb; }
                     .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #0f172a; padding-bottom: 12px; margin-bottom: 18px; }
                     .airline { font-size: 20px; font-weight: 800; color: #0b3b75; letter-spacing: 0.5px; }
                     .badge { background: #dc2626; color: #fff; padding: 4px 10px; border-radius: 6px; font-size: 12px; font-weight: 700; }
@@ -257,7 +280,17 @@ public class DataStore {
                     .val { font-size: 14px; font-weight: 700; color: #0f172a; margin-top: 3px; }
                     .highlight { color: #b91c1c; font-size: 19px; }
                     .barcode-box { margin-top: 16px; padding-top: 12px; border-top: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; }
-                    .print-btn { position: fixed; top: 20px; right: 20px; background: #0284c7; color: #fff; border: none; padding: 10px 18px; border-radius: 8px; cursor: pointer; font-weight: bold; }
+                    .print-btn { position: fixed; top: 20px; right: 20px; background: #d73927; color: #fff; border: none; padding: 10px 18px; border-radius: 8px; cursor: pointer; font-weight: bold; }
+                    @media screen and (max-width: 780px) {
+                      body { align-items:flex-start; padding:72px 12px 24px; }
+                      .pass { display:block; width:100%%; }
+                      .main,.stub { padding:18px; border:none; }
+                      .grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+                      .val { overflow-wrap:anywhere; }
+                      .barcode-box { flex-wrap:wrap; }
+                      .plane {font-size:14px;}
+                      .iata {font-size:30px;}
+                    }
                     @media print { .print-btn { display: none; } body { background: #fff; } .pass { box-shadow: none; border: 1px solid #ccc; } }
                   </style>
                 </head>
@@ -266,7 +299,7 @@ public class DataStore {
                   <div class="pass">
                     <div class="main">
                       <div class="header">
-                        <div class="airline">✈ %s — BOARDING PASS</div>
+                        <div class="airline">%s   /   Biniş kartı</div>
                         <div class="badge">%s</div>
                       </div>
                       <div class="route">
